@@ -14,8 +14,9 @@
        aria-live の担い手はここに置く。 -->
   <p id="sr-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
-  <!-- ミュートトグル（全フェーズで常設。鐘と別に配置、SPEC §4.2） -->
-  <button id="mute-toggle" class="mute-toggle" type="button" aria-pressed="false">音: オン</button>
+  <!-- ミュートトグル（全フェーズで常設。鐘と別に配置、SPEC §4.2）。
+       動的ラベル（音: オン/オフ）で状態を伝える。aria-pressed は状態の二重表現になるため使わない -->
+  <button id="mute-toggle" class="mute-toggle" type="button">音: オン</button>
 
   <canvas id="petals" aria-hidden="true"></canvas>
 

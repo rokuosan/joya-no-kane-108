@@ -1,8 +1,8 @@
 // 唯一の「つなぎ役」（SPEC §5）
 //
-// DOM 取得、イベント配線、state.js の関数を呼ぶ、particles を起動、
-// localStorage（実 Storage）の読み書き、done 検知時の履歴追加。
-// 依存方向: main.js → {state.js, particles.js} の一方向のみ。
+// DOM 取得、イベント配線、state.js の関数を呼ぶ、particles / audio を起動、
+// localStorage（実 Storage）の読み書き、done 検知時の履歴追加、ミュート状態の永続化。
+// 依存方向: main.js → {state.js, particles.js, audio.js} の一方向のみ。
 
 import {
   TOTAL,
@@ -21,6 +21,7 @@ import { createPetalField } from './particles.js';
 import {
   playStrike,
   setMuted as setAudioMuted,
+  isMuted,
   unlock as unlockAudio,
 } from './audio.js';
 
@@ -166,27 +167,28 @@ restartBtn.addEventListener('click', restart);
 bell.addEventListener('click', doStrike);
 
 // --- ミュート（SPEC §4.2: 永続化は main.js の責務、audio.js は gain のみ操作） ---
-
-let muted = false;
-try {
-  muted = loadMuted(window.localStorage);
-} catch {
-  muted = false;
-}
-setAudioMuted(muted);
-renderMuteButton();
+// ミュート状態の単一情報源は audio.js の isMuted()。main.js は永続化とボタン表示のみ担う。
 
 function renderMuteButton() {
-  muteBtn.textContent = muted ? '音: オフ' : '音: オン';
-  muteBtn.setAttribute('aria-pressed', String(muted));
+  muteBtn.textContent = isMuted() ? '音: オフ' : '音: オン';
 }
+
+let initialMuted = false;
+try {
+  initialMuted = loadMuted(window.localStorage);
+} catch {
+  // window.localStorage のプロパティアクセス自体が失敗し得る（SPEC §3.5）
+  initialMuted = false;
+}
+setAudioMuted(initialMuted);
+renderMuteButton();
 
 muteBtn.addEventListener('click', () => {
   unlockAudio(); // ジェスチャ内で AudioContext を生成・resume する
-  muted = !muted;
-  setAudioMuted(muted);
+  const next = !isMuted();
+  setAudioMuted(next);
   try {
-    saveMuted(window.localStorage, muted);
+    saveMuted(window.localStorage, next);
   } catch {
     // Storage 不可でも動作は続行
   }
