@@ -191,6 +191,35 @@ test('parseRun: 不正JSON・範囲外 strikes・未知 phase で null', () => {
   assert.equal(parseRun(JSON.stringify({ ...createInitialRun(), phase: 'unknown' })), null);
 });
 
+test('parseRun: 非オブジェクト JSON で null', () => {
+  assert.equal(parseRun('null'), null);
+  assert.equal(parseRun('[]'), null);
+  assert.equal(parseRun('"str"'), null);
+});
+
+test('parseRun: phase とフィールドの不整合で null', () => {
+  // ringing で strikes=TOTAL は到達不能（strike が done 遷移済み）
+  assert.equal(
+    parseRun(JSON.stringify({ phase: 'ringing', strikes: TOTAL, wish: null, startedAt: 1, finishedAt: null })),
+    null,
+  );
+  // ringing で startedAt なし
+  assert.equal(
+    parseRun(JSON.stringify({ phase: 'ringing', strikes: 5, wish: null, startedAt: null, finishedAt: null })),
+    null,
+  );
+  // done でタイムスタンプなし
+  assert.equal(
+    parseRun(JSON.stringify({ phase: 'done', strikes: TOTAL, wish: null, startedAt: null, finishedAt: 2 })),
+    null,
+  );
+  // intro で strikes あり
+  assert.equal(
+    parseRun(JSON.stringify({ phase: 'intro', strikes: 3, wish: null, startedAt: null, finishedAt: null })),
+    null,
+  );
+});
+
 test('loadHistory: 空 Storage → [] / 不正JSON → [] / 正常配列', () => {
   assert.deepEqual(loadHistory(makeStorage()), []);
   assert.deepEqual(loadHistory(makeStorage({ [HISTORY_KEY]: '{invalid' })), []);
@@ -198,6 +227,15 @@ test('loadHistory: 空 Storage → [] / 不正JSON → [] / 正常配列', () =>
   assert.deepEqual(
     loadHistory(makeStorage({ [HISTORY_KEY]: JSON.stringify([record]) })),
     [record],
+  );
+});
+
+test('loadHistory: 不正エントリ（配列・必須フィールド欠如）は除外', () => {
+  const valid = { finishedAt: 1, durationMs: 2, strikes: TOTAL, wish: null };
+  const entries = [valid, [1, 2], { finishedAt: 'x' }, null, 42];
+  assert.deepEqual(
+    loadHistory(makeStorage({ [HISTORY_KEY]: JSON.stringify(entries) })),
+    [valid],
   );
 });
 
