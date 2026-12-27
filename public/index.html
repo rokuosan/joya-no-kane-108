@@ -8,6 +8,12 @@
   <link rel="stylesheet" href="style.css">
 </head>
 <body>
+  <!-- 恒常的なスクリーンリーダー用ライブ領域（SPEC §4.1）。
+       鐘の鳴らすたび「残り n 回」、done 遷移時「完走しました」を読み上げる。
+       可視の #status は ringing セクション内にあり done 時に display:none になるため、
+       aria-live の担い手はここに置く。 -->
+  <p id="sr-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
   <canvas id="petals" aria-hidden="true"></canvas>
 
   <main>
@@ -20,7 +26,7 @@
 
     <!-- ringing フェーズ -->
     <section id="phase-ringing" class="phase" aria-label="鐘を鳴らす">
-      <p id="status" class="status" aria-live="polite">残り 108 回</p>
+      <p id="status" class="status">残り 108 回</p>
       <div id="lanterns" class="lanterns" aria-hidden="true"></div>
       <div class="bell-wrap">
         <button id="bell" class="bell" type="button" aria-label="鐘を鳴らす（残り 108 回）">
