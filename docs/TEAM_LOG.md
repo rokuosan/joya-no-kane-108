@@ -38,6 +38,11 @@ AIエージェントチームの活動と問題のログ。ユーザーの指示
   → 対応: タスクを小さい単位に分割して逐次リトライ
   （1. state.js + package.json + テスト / 2. index.html + style.css /
   3. particles.js + main.js 配線）
+- 20:25 worker 呼び出し #2・#3 も失敗（無出力・無作業。#3 は model 明示指定でも同様）。
+  worker エージェントはこの環境では使用不能と判断（planner / reviewer は正常動作）。
+  Rex ペインにも worker の実行記録が残らず、原因は特定不能（ハーネス側の障害と推測）
+  → 対応: **lead が実装を引き継ぐ**（worker 役割のフォールバック）。
+  チーム構成は planner（企画・仕様）+ lead（実装）+ reviewer（レビュー）になる
 
 ## 運用メモ
 
