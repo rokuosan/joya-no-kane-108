@@ -7,6 +7,7 @@
 import {
   TOTAL,
   RUN_KEY,
+  TARGET_ISO,
   createInitialRun,
   startRinging,
   strike,
@@ -14,8 +15,13 @@ import {
   serializeRun,
   parseRun,
   appendHistory,
+  loadHistory,
   loadMuted,
   saveMuted,
+  formatDuration,
+  buildShareText,
+  countdownParts,
+  formatCountdown,
 } from './state.js';
 import { createPetalField } from './particles.js';
 import {
@@ -39,6 +45,17 @@ const lanternsEl = $('lanterns');
 const startBtn = $('start');
 const restartBtn = $('restart');
 const muteBtn = $('mute-toggle');
+const countdownEl = $('countdown');
+const wishInput = $('wish');
+const doneDurationEl = $('done-duration');
+const doneWishEl = $('done-wish');
+const shareBtn = $('share');
+const shareStatusEl = $('share-status');
+const shareFallbackEl = $('share-fallback');
+const introHistoryEl = $('intro-history');
+const introHistoryListEl = $('intro-history-list');
+const doneHistoryEl = $('done-history');
+const doneHistoryListEl = $('done-history-list');
 
 // prefers-reduced-motion 判定（SPEC §4.3）
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -101,8 +118,10 @@ function render() {
     srStatusEl.textContent = `残り ${left} 回`;
   } else if (run.phase === 'done') {
     srStatusEl.textContent = '完走しました';
+    renderDoneCard();
   } else {
     srStatusEl.textContent = '';
+    renderHistory();
   }
 }
 
@@ -146,7 +165,8 @@ function doStrike() {
 }
 
 function beginRinging() {
-  run = startRinging(run, null, Date.now());
+  // 願いは startRinging で正規化される（trim・100字切り詰め・空なら null）
+  run = startRinging(run, wishInput.value, Date.now());
   saveRun();
   render();
   bell.focus(); // ringing 突入時はスペースキーですぐ鳴らせる（SPEC §4.1）
@@ -160,11 +180,100 @@ function restart() {
   startBtn.focus();
 }
 
+// --- 完走カード・履歴・シェア（SPEC §4.4〜4.8） ---
+
+function renderDoneCard() {
+  doneDurationEl.textContent = formatDuration(run.finishedAt - run.startedAt);
+  if (run.wish) {
+    doneWishEl.textContent = run.wish;
+    doneWishEl.hidden = false;
+    // 解放演出: アニメーションを再トリガー（reduced-motion 時は即時表示）
+    if (!reducedMotion) {
+      doneWishEl.classList.remove('release');
+      void doneWishEl.offsetWidth;
+      doneWishEl.classList.add('release');
+    }
+  } else {
+    doneWishEl.hidden = true;
+    doneWishEl.classList.remove('release');
+  }
+  renderHistory();
+}
+
+function renderHistory() {
+  let history = [];
+  try {
+    history = loadHistory(window.localStorage);
+  } catch {
+    history = [];
+  }
+  const recent = history.slice(0, 5);
+  for (const [listEl, wrapEl] of [
+    [introHistoryListEl, introHistoryEl],
+    [doneHistoryListEl, doneHistoryEl],
+  ]) {
+    listEl.textContent = '';
+    if (recent.length === 0) {
+      wrapEl.hidden = true;
+      continue;
+    }
+    wrapEl.hidden = false;
+    for (const record of recent) {
+      const li = document.createElement('li');
+      const date = new Date(record.finishedAt).toLocaleString('ja-JP');
+      const wishMark = record.wish ? '（願いあり）' : '';
+      li.textContent = `${date} ・ ${formatDuration(record.durationMs)}${wishMark}`;
+      listEl.appendChild(li);
+    }
+  }
+}
+
+async function copyShareText() {
+  const text = buildShareText(run);
+  let ok = false;
+  // 主経路: clipboard API（SPEC §4.8）
+  if (navigator.clipboard != null && navigator.clipboard.writeText != null) {
+    try {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    } catch {
+      ok = false;
+    }
+  }
+  // フォールバック1: textarea + execCommand
+  if (!ok) {
+    try {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.setAttribute('readonly', '');
+      ta.style.position = 'absolute';
+      ta.style.left = '-9999px';
+      document.body.appendChild(ta);
+      ta.select();
+      ok = document.execCommand('copy');
+      document.body.removeChild(ta);
+    } catch {
+      ok = false;
+    }
+  }
+  // フォールバック2: 読み取り専用欄を表示して手動コピーを案内
+  if (!ok) {
+    shareFallbackEl.value = text;
+    shareFallbackEl.hidden = false;
+    shareStatusEl.textContent =
+      'コピーできませんでした。下の欄から手動でコピーしてください。';
+    return;
+  }
+  shareFallbackEl.hidden = true;
+  shareStatusEl.textContent = 'コピーしました';
+}
+
 // --- イベント配線 ---
 
 startBtn.addEventListener('click', beginRinging);
 restartBtn.addEventListener('click', restart);
 bell.addEventListener('click', doStrike);
+shareBtn.addEventListener('click', copyShareText);
 
 // --- ミュート（SPEC §4.2: 永続化は main.js の責務、audio.js は gain のみ操作） ---
 // ミュート状態の単一情報源は audio.js の isMuted()。main.js は永続化とボタン表示のみ担う。
@@ -215,5 +324,21 @@ document.addEventListener('keydown', (event) => {
   event.preventDefault(); // ページスクロール防止
   doStrike();
 });
+
+// --- 新年カウントダウン（SPEC §4.6） ---
+
+let countdownTimer = null;
+function updateCountdown() {
+  const parts = countdownParts(Date.now(), TARGET_ISO);
+  countdownEl.textContent = formatCountdown(parts);
+  if (parts.done && countdownTimer !== null) {
+    clearInterval(countdownTimer);
+    countdownTimer = null;
+  }
+}
+updateCountdown();
+if (!countdownParts(Date.now(), TARGET_ISO).done) {
+  countdownTimer = setInterval(updateCountdown, 1000);
+}
 
 render();
