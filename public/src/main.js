@@ -14,8 +14,15 @@ import {
   serializeRun,
   parseRun,
   appendHistory,
+  loadMuted,
+  saveMuted,
 } from './state.js';
 import { createPetalField } from './particles.js';
+import {
+  playStrike,
+  setMuted as setAudioMuted,
+  unlock as unlockAudio,
+} from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,6 +37,7 @@ const srStatusEl = $('sr-status');
 const lanternsEl = $('lanterns');
 const startBtn = $('start');
 const restartBtn = $('restart');
+const muteBtn = $('mute-toggle');
 
 // prefers-reduced-motion 判定（SPEC §4.3）
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,6 +123,7 @@ function doStrike() {
   run = strike(run, Date.now());
   // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
   if (run === before) return;
+  playStrike(); // 鐘の音（ミュート中・AudioContext 不可時は無音）
   saveRun();
   render();
   ringBell();
@@ -155,6 +164,34 @@ function restart() {
 startBtn.addEventListener('click', beginRinging);
 restartBtn.addEventListener('click', restart);
 bell.addEventListener('click', doStrike);
+
+// --- ミュート（SPEC §4.2: 永続化は main.js の責務、audio.js は gain のみ操作） ---
+
+let muted = false;
+try {
+  muted = loadMuted(window.localStorage);
+} catch {
+  muted = false;
+}
+setAudioMuted(muted);
+renderMuteButton();
+
+function renderMuteButton() {
+  muteBtn.textContent = muted ? '音: オフ' : '音: オン';
+  muteBtn.setAttribute('aria-pressed', String(muted));
+}
+
+muteBtn.addEventListener('click', () => {
+  unlockAudio(); // ジェスチャ内で AudioContext を生成・resume する
+  muted = !muted;
+  setAudioMuted(muted);
+  try {
+    saveMuted(window.localStorage, muted);
+  } catch {
+    // Storage 不可でも動作は続行
+  }
+  renderMuteButton();
+});
 
 // スペースキー（SPEC §4.1）:
 // document レベルで処理。操作可能要素上の場合はネイティブ挙動に委譲する。
