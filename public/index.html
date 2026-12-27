@@ -18,6 +18,11 @@
        動的ラベル（音: オン/オフ）で状態を伝える。aria-pressed は状態の二重表現になるため使わない -->
   <button id="mute-toggle" class="mute-toggle" type="button">音: オン</button>
 
+  <!-- 新年までカウントダウン（全フェーズ共通ヘッダー、SPEC §4.6） -->
+  <header class="app-header">
+    <p id="countdown" class="countdown" aria-label="新年まで"></p>
+  </header>
+
   <canvas id="petals" aria-hidden="true"></canvas>
 
   <main>
@@ -25,7 +30,15 @@
     <section id="phase-intro" class="phase is-active" aria-labelledby="app-title">
       <h1 id="app-title">除夜の鐘 <span class="title-num">108</span></h1>
       <p class="lead">108回の鐘を鳴らして、108の煩悩を消す。</p>
+      <div class="wish-input">
+        <label for="wish">今年手放したいこと（任意）</label>
+        <input type="text" id="wish" maxlength="100" placeholder="例: 今年の不安" autocomplete="off">
+      </div>
       <button id="start" class="btn-primary" type="button">鐘を鳴らし始める</button>
+      <div id="intro-history" class="history" hidden>
+        <h2 class="history-title">過去の完走</h2>
+        <ul id="intro-history-list" class="history-list"></ul>
+      </div>
     </section>
 
     <!-- ringing フェーズ -->
@@ -40,10 +53,21 @@
       <p class="hint">クリック / タップ / スペースキーで鳴らせます</p>
     </section>
 
-    <!-- done フェーズ（PR#2 はプレースホルダ。完走カードは PR#4 で拡張） -->
+    <!-- done フェーズ（完走カード、SPEC §4.5） -->
     <section id="phase-done" class="phase" aria-label="完走">
       <h2 class="done-title">完走しました</h2>
-      <p class="lead">108の煩悩を消し、新年へ。</p>
+      <div class="done-card">
+        <p class="done-stat">かかった時間: <span id="done-duration"></span></p>
+        <p class="done-stat">鳴った回数: 108回</p>
+        <p id="done-wish" class="done-wish" hidden></p>
+      </div>
+      <button id="share" class="btn-primary" type="button">シェア用テキストをコピー</button>
+      <p id="share-status" class="hint" aria-live="polite"></p>
+      <textarea id="share-fallback" class="share-fallback" readonly hidden aria-label="シェア用テキスト（手動コピー）"></textarea>
+      <div id="done-history" class="history" hidden>
+        <h2 class="history-title">過去の完走</h2>
+        <ul id="done-history-list" class="history-list"></ul>
+      </div>
       <button id="restart" class="btn-primary" type="button">もう一度鳴らす</button>
     </section>
   </main>
