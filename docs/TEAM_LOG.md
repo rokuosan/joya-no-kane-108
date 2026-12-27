@@ -67,6 +67,13 @@ AIエージェントチームの活動と問題のログ。ユーザーの指示
   - デプロイ成功: https://joya-no-kane-108.km3.workers.dev
     （Version ID: a5a8c329-ee7b-4041-9fbf-35a931f568a3）
   - curl で全アセット 200・MIME が text/javascript（ES modules 読み込み可）を確認
+- 22:10 PR#5（feat/deploy）レビュー → マージ完了:
+  - reviewer が Warning 1（SPEC が wrangler.jsonc 廃止を取り残し不整合）+ Suggestion
+    → 修正コミットで反映 → 再検証で 4/4 解決 → マージ
+  - 実機QA（terminal-browser）で clipboard.writeText がユーザー活性なし環境で
+    ハングする問題を発見・修正（1秒タイムアウト + フォールバック合流）
+  - マージ後、再デプロイでライブ版を修正済みコードに更新
+    （Version ID: 7a4c385b-1894-48b4-a66d-2dd7e64eeda3）
 
 ## 運用メモ
 
@@ -74,3 +81,30 @@ AIエージェントチームの活動と問題のログ。ユーザーの指示
 - ブランチ戦略: `main` + feature ブランチ、機能ごとに1 PR、Reviewer レビュー後に Lead がマージ
 - コミットは作業単位で細かく切る（ユーザー指示: ADR の作成・編集・削除なども
   それぞれ1コミット）。PR は機能単位
+
+## 総括（2026-12-27）
+
+PR 5本すべてマージ、アプリはデプロイ済み・稼働中:
+https://joya-no-kane-108.km3.workers.dev
+
+### チーム活動のまとめ
+
+- **企画**: planner 3体並列（伝統文化 / インタラクティブ / ビジュアル・情緒）→ 9案 → 「除夜の鐘 108」選定（ADR-0002）
+- **企画・仕様**: planner が仕様ドラフト → lead レビュー → 確定（SPEC + ADR 4本）
+- **実装**: worker エージェントが無出力障害で使用不能（3回）→ lead が実装を引き継ぎ（チーム活動の問題として記録）
+- **レビュー**: reviewer が全 PR をレビュー（Critical / Warning / Suggestion を指摘・修正）
+- **デプロイ**: cf deploy public（cf CLI のマイグレーション要件により wrangler.jsonc 廃止、ADR-0004）
+
+### 問題と対応（ユーザーの要望どおり記録）
+
+1. planner 呼び出し #1 が無出力 → リトライで成功（一時的障害）
+2. worker エージェントが3回連続無出力・無作業 → lead が実装を引き継ぎ（ハーネス側障害と推測、原因特定不能）
+3. プロジェクト中盤の要件変更（Cloudflare Workers デプロイ）→ PM として TEAM_LOG 記録・影響分析・spec 反映
+4. cf CLI の Wrangler 設定マイグレーション要件が「依存なし」原則と矛盾 → wrangler.jsonc 廃止し cf deploy public に
+5. clipboard.writeText がユーザー活性なし環境でハング → 1秒タイムアウト + フォールバック合流（実機QAで発見）
+
+### 検証
+
+- node --test: 23/23 パス
+- 実機QA（terminal-browser）: intro → 願い → ringing → 鐘108回 → 完走カードの全フロー、aria-live、灯、カウントダウン、シェアフォールバック、リロード永続化
+- ライブ版: 全アセット 200・MIME 正常
