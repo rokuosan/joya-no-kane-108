@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>除夜の鐘 108</title>
+  <meta name="description" content="108回の鐘を鳴らして108の煩悩を消し、新年へ踏み出す。">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- 恒常的なスクリーンリーダー用ライブ領域（SPEC §4.1）。
+       鐘の鳴らすたび「残り n 回」、done 遷移時「完走しました」を読み上げる。
+       可視の #status は ringing セクション内にあり done 時に display:none になるため、
+       aria-live の担い手はここに置く。 -->
+  <p id="sr-status" class="visually-hidden" role="status" aria-live="polite"></p>
+
+  <canvas id="petals" aria-hidden="true"></canvas>
+
+  <main>
+    <!-- intro フェーズ -->
+    <section id="phase-intro" class="phase is-active" aria-labelledby="app-title">
+      <h1 id="app-title">除夜の鐘 <span class="title-num">108</span></h1>
+      <p class="lead">108回の鐘を鳴らして、108の煩悩を消す。</p>
+      <button id="start" class="btn-primary" type="button">鐘を鳴らし始める</button>
+    </section>
+
+    <!-- ringing フェーズ -->
+    <section id="phase-ringing" class="phase" aria-label="鐘を鳴らす">
+      <p id="status" class="status">残り 108 回</p>
+      <div id="lanterns" class="lanterns" aria-hidden="true"></div>
+      <div class="bell-wrap">
+        <button id="bell" class="bell" type="button" aria-label="鐘を鳴らす（残り 108 回）">
+          <span class="bell-face" aria-hidden="true">鐘</span>
+        </button>
+      </div>
+      <p class="hint">クリック / タップ / スペースキーで鳴らせます</p>
+    </section>
+
+    <!-- done フェーズ（PR#2 はプレースホルダ。完走カードは PR#4 で拡張） -->
+    <section id="phase-done" class="phase" aria-label="完走">
+      <h2 class="done-title">完走しました</h2>
+      <p class="lead">108の煩悩を消し、新年へ。</p>
+      <button id="restart" class="btn-primary" type="button">もう一度鳴らす</button>
+    </section>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

@@ -113,7 +113,7 @@ export const WISH_MAX_LENGTH = 100;
 | `buildShareText(run)` | run | string | シェア用テキスト（3.4） |
 | `countdownParts(nowMs, targetIso)` | ms, ISO文字列 | `{ days, hours, minutes, seconds, done }` | 目標までの残り。`nowMs >= target` なら `done: true` と全部0 |
 | `formatCountdown(parts)` | parts | string | `"123日 04:56:07"` 形式。`done` なら `"明けました"` |
-| `serializeRun(run)` / `parseRun(json)` | run / 文字列 | 文字列 / run | 進行の保存と復元。`parseRun` は不正JSON・スキーマ不一致・strikes 範囲外で `null` を返す（呼び出し側が intro にフォールバック） |
+| `serializeRun(run)` / `parseRun(json)` | run / 文字列 | 文字列 / run | 進行の保存と復元。`parseRun` は不正JSON・スキーマ不一致（phase と strikes / タイムスタンプの不整合を含む）・strikes 範囲外で `null` を返す（呼び出し側が intro にフォールバック） |
 | `loadHistory(storage)` | Storage | 履歴配列 | `HISTORY_KEY` を読む。不正なら `[]` |
 | `appendHistory(storage, record)` | Storage, 1件 | 新しい履歴配列 | 先頭に追加し `HISTORY_LIMIT`（20件）で切り詰め、保存して返す |
 | `loadMuted(storage)` / `saveMuted(storage, muted)` | Storage | boolean / void | ミュート状態の永続化（MUTED_KEY）の読み書き。audio.js の setMuted / isMuted（gain 操作）とは別責務。4.2 参照 |
@@ -160,7 +160,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 - スペースキー: document レベルの `keydown` で処理する。フォーカスされている要素が操作可能要素（input / textarea / button / select / a / contenteditable）の場合はその要素のネイティブ挙動に任せ、strike しない。それ以外（例: body）では strike を発火し `preventDefault()` する（ページスクロール防止）。`#bell` 自身にフォーカスがある場合はネイティブの `click` が発火するため、document 側はスキップされる（操作可能要素ルールに包含）。
 - ringing フェーズ突入時は `#bell.focus()` して、すぐにスペースキーで鳴らせるようにする。
 - 連打対策: 音のボイス上限（4.2）とあわせて、100ms 未満の間隔の連打は視覚エフェクトのみ抑止してよいが、`strike()` のカウントは毎回確実に行う。
-- aria-live: `<p aria-live="polite" id="status">` に「残り n 回」を更新する。done 遷移時は「完走しました」と読み上げる表示に切り替える。
+- aria-live: 読み上げには恒常的な視覚的非表示ライブ領域（`#sr-status`、`role="status" aria-live="polite"`）を使う。鐘を鳴らすたびに「残り n 回」、done 遷移時は「完走しました」に更新する。可視の `#status`（ringing セクション内）は表示用であり aria-live は持たせない（done 時に display:none になるため読み上げられないため）。
 - 鐘のボタンには `aria-label="鐘を鳴らす（残り n 回）"` を付け、カウンター更新時に同期する。
 
 ### 4.2 音の合成設計（public/src/audio.js）
@@ -287,8 +287,8 @@ package.json          … `{ "type": "module" }` のみ宣言。node:test が
 | `buildShareText` | 回数と時間が含まれる / wish あり・なしの2書式 |
 | `countdownParts` | 目標前・目標ちょうど（done: true）・目標後 |
 | `formatCountdown` | 標準書式と「明けました」 |
-| `serializeRun` / `parseRun` | ラウンドトリップ一致 / 不正JSON・範囲外 strikes・未知 phase で null |
-| `loadHistory` | 空 Storage → [] / 不正JSON → [] / 正常配列 |
+| `serializeRun` / `parseRun` | ラウンドトリップ一致 / 不正JSON・非オブジェクトJSON・範囲外 strikes・未知 phase・phase フィールド不整合で null |
+| `loadHistory` | 空 Storage → [] / 不正JSON → [] / 正常配列 / 不正エントリは除外 |
 | `appendHistory` | 先頭追加 / 20件超過で切り詰め / 保存結果が再読込一致 |
 | `loadMuted` / `saveMuted` | 既定 false / "1"/"0" の往復 |
 
