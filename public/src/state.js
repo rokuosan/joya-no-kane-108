@@ -141,6 +141,10 @@ export function parseRun(json) {
   if (data.wish !== null && typeof data.wish !== 'string') return null;
   if (data.startedAt !== null && typeof data.startedAt !== 'number') return null;
   if (data.finishedAt !== null && typeof data.finishedAt !== 'number') return null;
+  // phase とフィールドの整合性（不整合な状態はスキーマ不一致として扱う）
+  if (data.phase === 'intro' && data.strikes !== 0) return null;
+  if (data.phase === 'ringing' && (data.strikes >= TOTAL || data.startedAt === null)) return null;
+  if (data.phase === 'done' && (data.startedAt === null || data.finishedAt === null)) return null;
   return {
     phase: data.phase,
     strikes: data.strikes,
@@ -150,7 +154,20 @@ export function parseRun(json) {
   };
 }
 
-/** 完走履歴を読み込む。不正なら []。 */
+/** 完走履歴1エントリの形を検証する（配列・必須フィールド欠如を弾く）。 */
+function isValidHistoryEntry(entry) {
+  return (
+    entry !== null &&
+    typeof entry === 'object' &&
+    !Array.isArray(entry) &&
+    typeof entry.finishedAt === 'number' &&
+    typeof entry.durationMs === 'number' &&
+    typeof entry.strikes === 'number' &&
+    (entry.wish === null || typeof entry.wish === 'string')
+  );
+}
+
+/** 完走履歴を読み込む。不正なら []。不正エントリは除外する。 */
 export function loadHistory(storage) {
   let raw;
   try {
@@ -166,7 +183,7 @@ export function loadHistory(storage) {
     return [];
   }
   if (!Array.isArray(data)) return [];
-  return data.filter((entry) => entry !== null && typeof entry === 'object');
+  return data.filter(isValidHistoryEntry);
 }
 
 /** 履歴の先頭に record を追加し、HISTORY_LIMIT で切りめて保存する。保存後の配列を返す。 */
