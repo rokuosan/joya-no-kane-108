@@ -37,7 +37,7 @@ python3 -m http.server 8000
 ## テスト
 
 ```sh
-node --test
+node --test  # Node.js 20 以上が必要
 ```
 
 ## デプロイ
