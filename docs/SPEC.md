@@ -116,7 +116,7 @@ export const WISH_MAX_LENGTH = 100;
 | `serializeRun(run)` / `parseRun(json)` | run / 文字列 | 文字列 / run | 進行の保存と復元。`parseRun` は不正JSON・スキーマ不一致・strikes 範囲外で `null` を返す（呼び出し側が intro にフォールバック） |
 | `loadHistory(storage)` | Storage | 履歴配列 | `HISTORY_KEY` を読む。不正なら `[]` |
 | `appendHistory(storage, record)` | Storage, 1件 | 新しい履歴配列 | 先頭に追加し `HISTORY_LIMIT`（20件）で切り詰め、保存して返す |
-| `loadMuted(storage)` / `saveMuted(storage, muted)` | Storage | boolean | ミュート状態の永続化（MUTED_KEY）の読み書き。audio.js の setMuted / isMuted（gain 操作）とは別責務。4.2 参照 |
+| `loadMuted(storage)` / `saveMuted(storage, muted)` | Storage | boolean / void | ミュート状態の永続化（MUTED_KEY）の読み書き。audio.js の setMuted / isMuted（gain 操作）とは別責務。4.2 参照 |
 
 ### 3.4 シェアテキストの書式
 
@@ -282,7 +282,7 @@ package.json          … `{ "type": "module" }` のみ宣言。node:test が
 | `createInitialRun` | phase が intro、strikes が 0、wish / startedAt / finishedAt が null |
 | `strike` | strikes が加算される / 107→108 で done 遷移し finishedAt が入る / 108 以降の strike は無変化（冪等） / intro・done フェーズでは無変化 / 不変性（元の run が変わらない） |
 | `remaining` | 0〜108 の範囲、done 時 0 |
-| `startRinging` | wish の trim・100字切り詰め・空文字→null / startedAt が設定される |
+| `startRinging` | wish の trim・100字切り詰め・空文字→null / startedAt が設定される / 非 intro フェーズでは無変化（ガード） |
 | `formatDuration` | 秒のみ・分秒・時間分秒の境界（59秒→60秒、59分→60分） |
 | `buildShareText` | 回数と時間が含まれる / wish あり・なしの2書式 |
 | `countdownParts` | 目標前・目標ちょうど（done: true）・目標後 |
