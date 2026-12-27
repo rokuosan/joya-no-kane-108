@@ -10,7 +10,7 @@ const MASTER_GAIN = 0.8;
 const MAX_VOICES = 6; // 同時発音上限（超過時は最古を steal）
 const ATTACK = 0.005; // 5ms
 const NOISE_DECAY = 0.05; // 打撃ノイズの減衰
-const NOISE_AMPLITUDE = 0.25;
+const NOISE_AMPLITUDE = 0.25; // 打撃ノイズの振幅（聴感調整値。spec に数値指定なし）
 const HUM_DETUNE = 0.003; // ±0.3%
 
 // 部分振動: [周波数倍率, 振幅, 減衰（秒）]
@@ -44,6 +44,14 @@ function ensureContext() {
     compressor.connect(ctx.destination);
   } catch (err) {
     console.warn('AudioContext の生成に失敗しました（音なしで続行します）', err);
+    // 生成済みの context があれば閉じるを試みる（稀な edge case）
+    if (ctx != null) {
+      try {
+        ctx.close();
+      } catch {
+        // ignore
+      }
+    }
     ctx = null;
   }
   return ctx;
@@ -52,7 +60,10 @@ function ensureContext() {
 function resumeContext() {
   const c = ensureContext();
   if (c != null && c.state === 'suspended') {
-    c.resume().catch(() => {});
+    // resume 失敗を握りつぶさない（SPEC §7）: 鐘のクリック直後の拒否は無音の原因になる
+    c.resume().catch((err) => {
+      console.warn('AudioContext の resume に失敗しました（無音で続行します）', err);
+    });
   }
   return c;
 }
@@ -129,7 +140,10 @@ function createVoice(c) {
   return { gains, oscillators, noise, endTime };
 }
 
-/** 最古の voice をフェードアウトして停止する（voice steal）。 */
+/**
+ * 最古の voice をフェードアウトして停止する（voice steal）。
+ * spec は「停止」だが、クリックノイズ防止のため 50ms のフェードを挟む（spec にない挙動ではあるが意図的な改善）。
+ */
 function stopVoice(voice, c) {
   const now = c.currentTime;
   const fade = 0.05;
