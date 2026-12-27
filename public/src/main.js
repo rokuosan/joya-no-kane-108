@@ -1,0 +1,169 @@
+// 唯一の「つなぎ役」（SPEC §5）
+//
+// DOM 取得、イベント配線、state.js の関数を呼ぶ、particles を起動、
+// localStorage（実 Storage）の読み書き、done 検知時の履歴追加。
+// 依存方向: main.js → {state.js, particles.js} の一方向のみ。
+
+import {
+  TOTAL,
+  RUN_KEY,
+  createInitialRun,
+  startRinging,
+  strike,
+  remaining,
+  serializeRun,
+  parseRun,
+  appendHistory,
+} from './state.js';
+import { createPetalField } from './particles.js';
+
+const $ = (id) => document.getElementById(id);
+
+const phases = {
+  intro: $('phase-intro'),
+  ringing: $('phase-ringing'),
+  done: $('phase-done'),
+};
+const bell = $('bell');
+const statusEl = $('status');
+const lanternsEl = $('lanterns');
+const startBtn = $('start');
+const restartBtn = $('restart');
+
+// prefers-reduced-motion 判定（SPEC §4.3）
+const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// 花びら
+const petals = createPetalField($('petals'), { reducedMotion });
+
+// 煩悩の灯グリッド（108個）
+const lanternEls = [];
+for (let i = 0; i < TOTAL; i++) {
+  const el = document.createElement('span');
+  el.className = 'lantern';
+  lanternsEl.appendChild(el);
+  lanternEls.push(el);
+}
+
+// --- run の読み書き（localStorage は try/catch、SPEC §3.5） ---
+
+function loadRun() {
+  try {
+    const raw = window.localStorage.getItem(RUN_KEY);
+    if (raw != null) {
+      const parsed = parseRun(raw);
+      if (parsed != null) return parsed;
+    }
+  } catch {
+    // Storage 不可なら intro にフォールバック
+  }
+  return createInitialRun();
+}
+
+function saveRun() {
+  try {
+    window.localStorage.setItem(RUN_KEY, serializeRun(run));
+  } catch {
+    // Storage 不可でも動作は続行
+  }
+}
+
+let run = loadRun();
+
+// --- 描画 ---
+
+function showPhase(phase) {
+  for (const [name, el] of Object.entries(phases)) {
+    el.classList.toggle('is-active', name === phase);
+  }
+}
+
+function render() {
+  showPhase(run.phase);
+  if (run.phase === 'ringing') {
+    const left = remaining(run);
+    statusEl.textContent = `残り ${left} 回`;
+    bell.setAttribute('aria-label', `鐘を鳴らす（残り ${left} 回）`);
+    // 鳴らすたびに灯を1つずつ消す（先頭から run.strikes 個を消灯）
+    for (let i = 0; i < lanternEls.length; i++) {
+      lanternEls[i].classList.toggle('out', i < run.strikes);
+    }
+  }
+}
+
+// --- 鐘を鳴らす ---
+
+function ringBell() {
+  // ripple リスタート（クラス除去 → reflow → 再付与）
+  bell.classList.remove('ring');
+  void bell.offsetWidth;
+  bell.classList.add('ring');
+  // 鐘の中心から花びらを生成
+  const rect = bell.getBoundingClientRect();
+  petals.spawn(rect.left + rect.width / 2, rect.top + rect.height / 2);
+}
+
+function doStrike() {
+  if (run.phase !== 'ringing') return;
+  const before = run;
+  run = strike(run, Date.now());
+  if (run === before) return; // ガード発動時は何もしない
+  saveRun();
+  render();
+  ringBell();
+  // ライブ遷移時のみ履歴に追加（SPEC §3.6 の二重追加ガード）
+  if (run.phase === 'done' && before.phase === 'ringing') {
+    try {
+      appendHistory(window.localStorage, {
+        finishedAt: run.finishedAt,
+        durationMs: run.finishedAt - run.startedAt,
+        strikes: run.strikes,
+        wish: run.wish,
+      });
+    } catch {
+      // Storage 不可でも完走表示は続行
+    }
+  }
+}
+
+function beginRinging() {
+  run = startRinging(run, null, Date.now());
+  saveRun();
+  render();
+  bell.focus(); // ringing 突入時はスペースキーですぐ鳴らせる（SPEC §4.1）
+}
+
+function restart() {
+  run = createInitialRun();
+  saveRun();
+  render();
+}
+
+// --- イベント配線 ---
+
+startBtn.addEventListener('click', beginRinging);
+restartBtn.addEventListener('click', restart);
+bell.addEventListener('click', doStrike);
+
+// スペースキー（SPEC §4.1）:
+// document レベルで処理。操作可能要素上の場合はネイティブ挙動に委譲する。
+document.addEventListener('keydown', (event) => {
+  if (event.key !== ' ' && event.code !== 'Space') return;
+  if (run.phase !== 'ringing') return;
+  const target = event.target;
+  if (target instanceof HTMLElement) {
+    const tag = target.tagName;
+    const interactive =
+      tag === 'INPUT' ||
+      tag === 'TEXTAREA' ||
+      tag === 'BUTTON' ||
+      tag === 'SELECT' ||
+      tag === 'A' ||
+      target.isContentEditable;
+    if (interactive) return; // ネイティブ挙動（button なら click 発火）に任せる
+  }
+  event.preventDefault(); // ページスクロール防止
+  doStrike();
+});
+
+render();
