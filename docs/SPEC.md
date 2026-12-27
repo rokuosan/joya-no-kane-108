@@ -24,7 +24,7 @@
 
 - バックエンド、アカウント、サーバー側保存
 - 音声ファイル・画像・Webフォントなど外部アセットの利用
-- ビルド工程、フレームワーク、依存パッケージの追加（package.json は `type: module` 宣言のみに使用、5章参照）
+- ビルド工程、フレームワーク、依存パッケージの追加（package.json は `name` / `type: module` / `private` 宣言のみに使用、5章参照）
 - PWA化（manifest / service worker）、モバイルネイティブ化
 - 多言語対応（日本語のみ）
 
@@ -233,10 +233,10 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 詳細は [ADR-0004](adr/0004-cloudflare-workers-deploy.md)。
 
 - アプリ一式は `public/` に置き、Workers Static Assets（assets-only Worker）としてデプロイする。
-- リポジトリルートに `wrangler.jsonc`（Worker 名 `joya-no-kane-108`、`assets.directory: "./public"`）を置く。
-- デプロイ: `cf deploy`（cf CLI が wrangler.jsonc を読む）。再デプロイも同様。
+- デプロイ: `cf deploy public`。Worker 名は package.json の `name`（`joya-no-kane-108`）から取る。再デプロイも同様。
 - デプロイ先アカウント: `rokuosan`（cf CLI 認証済みアカウント）。
-- デプロイ後の URL: `https://joya-no-kane-108.<account-subdomain>.workers.dev`（サブドメインはデプロイ時に判明するため README に追記）。
+- デプロイ後の URL: https://joya-no-kane-108.km3.workers.dev（README に記載済み）。
+- （注）当初は wrangler.jsonc を使う計画だったが、cf CLI が Wrangler 設定のマイグレーションと devDependencies のインストールを要求するためディレクトリ引数形式に廃止。詳細は ADR-0004 の更新節。
 
 ## 5. ファイル構成と責務
 
@@ -262,15 +262,15 @@ public/
 test/
   state.test.js       … node:test による state.js のテスト（6章参照）。
                         `../public/src/state.js` を import する。
-wrangler.jsonc        … Cloudflare Workers 設定（Worker 名・assets ディレクトリ）。
-package.json          … `{ "type": "module" }` のみ宣言。node:test が
+package.json          … `name`（joya-no-kane-108、cf deploy の Worker 名付け）、
+                        `type: module`、`private: true` を宣言。node:test が
                         public/src/state.js を ESM として import するため。
                         依存パッケージは持たない。
 ```
 
 - 依存方向: `main.js → {state.js, audio.js, particles.js}` の一方向のみ。循環依存を作らない。
-- ルートの `package.json` は `"type": "module"` のみ宣言（依存なし）。これにより Node が `test/state.test.js` と `public/src/state.js` を ESM として解釈する（ADR-0003 参照）。
-- `public/` にはアプリ実行に必要なファイルのみを置く（docs / test は含めない）。これにより `cf deploy` のアップロード対象が明確になる。
+- ルートの `package.json` は `name` / `type: module` / `private: true` を宣言（依存なし）。`type: module` により Node が `test/state.test.js` と `public/src/state.js` を ESM として解釈する（ADR-0003 参照）。`name` は `cf deploy public` の Worker 名付けに使い、`private: true` は誤 publish 防止の防波堤。
+- `public/` にはアプリ実行に必要なファイルのみを置く（docs / test は含めない）。これにより `cf deploy public` のアップロード対象が明確になる。
 - `index.html` はローカルサーバー経由で開く前提（`file://` 非対応である旨を README に記載）。
 
 ## 6. テスト方針
@@ -331,7 +331,7 @@ package.json          … `{ "type": "module" }` のみ宣言。node:test が
 4. **PR#4 feat**: 願い・完走・シェア・履歴・カウントダウン
    - 願い入力と解放演出、完走カード、clipboard、履歴表示、カウントダウン
 5. **PR#5 chore**: デプロイ + 仕上げ
-   - `wrangler.jsonc`、`cf deploy` で実デプロイ、README に URL 記載
+   - `cf deploy public` で実デプロイ、README に URL 記載（wrangler.jsonc は廃止、ADR-0004 参照）
    - a11y / reduced-motion の最終確認、TEAM_LOG 総括
 
 各 PR は Worker が feature ブランチで実装・コミットし、Reviewer がレビュー後に Lead がマージする。コミットは作業単位で細かく切る（ADR-0001 の運用メモ参照）。

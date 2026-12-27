@@ -63,6 +63,10 @@ const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matc
 // 履歴の表示件数（SPEC §4.7。state.js の HISTORY_LIMIT=20 とは別概念）
 const DISPLAY_HISTORY_LIMIT = 5;
 
+// clipboard.writeText の待ち時間上限。ユーザー活性が無い環境（合成クリック等）で
+// Promise が解決しないケースに備え、タイムアウトしたらフォールバックへ合流する。
+const CLIPBOARD_TIMEOUT_MS = 1000;
+
 // 花びら
 const petals = createPetalField($('petals'), { reducedMotion });
 
@@ -246,13 +250,21 @@ function renderHistory() {
 async function copyShareText() {
   const text = buildShareText(run);
   let ok = false;
-  // 主経路: clipboard API（SPEC §4.8）
+  // 主経路: clipboard API（SPEC §4.8）。1秒のタイムアウトを被せる（ハング対策）
   if (navigator.clipboard != null && navigator.clipboard.writeText != null) {
+    let timer;
     try {
-      await navigator.clipboard.writeText(text);
+      await Promise.race([
+        navigator.clipboard.writeText(text),
+        new Promise((_, reject) => {
+          timer = setTimeout(() => reject(new Error('clipboard timeout')), CLIPBOARD_TIMEOUT_MS);
+        }),
+      ]);
       ok = true;
     } catch {
       ok = false;
+    } finally {
+      clearTimeout(timer); // writeText が先に解決した場合もタイマーを解除（無害だが意図を明示）
     }
   }
   // フォールバック1: textarea + execCommand

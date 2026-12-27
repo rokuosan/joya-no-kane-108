@@ -45,11 +45,11 @@ node --test  # Node.js 20 以上が必要
 Cloudflare Workers の assets-only Worker としてデプロイする（[ADR-0004](docs/adr/0004-cloudflare-workers-deploy.md)）。
 
 ```sh
-cf deploy
+cf deploy public
 ```
 
 - Worker 名: `joya-no-kane-108`
-- URL: （デプロイ後に追記）
+- URL: https://joya-no-kane-108.km3.workers.dev
 
 ## チームとプロセス
 

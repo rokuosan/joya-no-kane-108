@@ -60,6 +60,13 @@ AIエージェントチームの活動と問題のログ。ユーザーの指示
   reviewer が Warning 2（完走直後の履歴 stale、countdown aria-label）+
   Suggestion 7 を指摘 → 修正コミットで全て反映 → 再検証で 9/9 解決 → マージ
   → 願い・完走カード・シェア・履歴・カウントダウンまで全機能実装完了
+- 21:55 PR#5（feat/deploy）Cloudflare Workers デプロイ:
+  - cf CLI が Wrangler 設定のマイグレーション + devDependencies（cf, typescript）を
+    要求 → 「依存なし」原則と矛盾 → wrangler.jsonc を廃止し
+    `cf deploy public` + package.json name 方式に（ADR-0004 更新に記録）
+  - デプロイ成功: https://joya-no-kane-108.km3.workers.dev
+    （Version ID: a5a8c329-ee7b-4041-9fbf-35a931f568a3）
+  - curl で全アセット 200・MIME が text/javascript（ES modules 読み込み可）を確認
 
 ## 運用メモ
 

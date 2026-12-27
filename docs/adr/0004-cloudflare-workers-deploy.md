@@ -23,9 +23,24 @@
 
 方式1を採用する。
 
-- アプリ一式を `public/` に置き、`wrangler.jsonc`（Worker 名 `joya-no-kane-108`、`assets.directory: "./public"`）をリポジトリルートに置く
-- デプロイは `cf deploy`（cf CLI が wrangler.jsonc を読む）
+- アプリ一式を `public/` に置く
+- デプロイは `cf deploy public`（assets-only Worker）。Worker 名は package.json の `name`（`joya-no-kane-108`）から取る
 - アカウントは `rokuosan`（cf CLI の認証済みアカウント）
+
+### 更新（PR#5, 2026-12-27）: wrangler.jsonc の廃止
+
+当初は `wrangler.jsonc` + `cf deploy` を計画していたが、実測で cf CLI（1.4.0）が
+Wrangler 設定を独自形式（cloudflare.config.ts）へマイグレーションし、devDependencies
+（cf, typescript）のインストールと package-lock.json の生成を要求した。これは
+プロジェクトの「依存なし」原則（ADR-0003）と矛盾するため廃止した。
+
+ディレクトリ引数形式 `cf deploy public` はマイグレーションなしで干净に動作する:
+
+- `public/` を assets-only Worker としてデプロイ
+- Worker 名は package.json の `name` から取得
+- 設定ファイル・依存ともに不要
+
+よって wrangler.jsonc は置かず、デプロイは `cf deploy public` に一本化する。
 
 ## 理由
 
@@ -43,6 +58,6 @@
 ## 結果
 
 - Worker 名: `joya-no-kane-108`
-- デプロイ後の URL: `https://joya-no-kane-108.<account-subdomain>.workers.dev`（サブドメインはデプロイ時に判明し README に追記）
-- 再デプロイも `cf deploy` で同じコマンド
-- デプロイは PR#5（chore）で行い、実 URL を README に記載する
+- デプロイ後の URL: https://joya-no-kane-108.km3.workers.dev（README に記載）
+- 再デプロイも `cf deploy public` で同じコマンド
+- デプロイは PR#5（chore）で実施（Version ID: a5a8c329-ee7b-4041-9fbf-35a931f568a3）
