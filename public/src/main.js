@@ -1,8 +1,8 @@
 // 唯一の「つなぎ役」（SPEC §5）
 //
-// DOM 取得、イベント配線、state.js の関数を呼ぶ、particles を起動、
-// localStorage（実 Storage）の読み書き、done 検知時の履歴追加。
-// 依存方向: main.js → {state.js, particles.js} の一方向のみ。
+// DOM 取得、イベント配線、state.js の関数を呼ぶ、particles / audio を起動、
+// localStorage（実 Storage）の読み書き、done 検知時の履歴追加、ミュート状態の永続化。
+// 依存方向: main.js → {state.js, particles.js, audio.js} の一方向のみ。
 
 import {
   TOTAL,
@@ -14,8 +14,16 @@ import {
   serializeRun,
   parseRun,
   appendHistory,
+  loadMuted,
+  saveMuted,
 } from './state.js';
 import { createPetalField } from './particles.js';
+import {
+  playStrike,
+  setMuted as setAudioMuted,
+  isMuted,
+  unlock as unlockAudio,
+} from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -30,6 +38,7 @@ const srStatusEl = $('sr-status');
 const lanternsEl = $('lanterns');
 const startBtn = $('start');
 const restartBtn = $('restart');
+const muteBtn = $('mute-toggle');
 
 // prefers-reduced-motion 判定（SPEC §4.3）
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -115,6 +124,7 @@ function doStrike() {
   run = strike(run, Date.now());
   // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
   if (run === before) return;
+  playStrike(); // 鐘の音（ミュート中・AudioContext 不可時は無音）
   saveRun();
   render();
   ringBell();
@@ -155,6 +165,35 @@ function restart() {
 startBtn.addEventListener('click', beginRinging);
 restartBtn.addEventListener('click', restart);
 bell.addEventListener('click', doStrike);
+
+// --- ミュート（SPEC §4.2: 永続化は main.js の責務、audio.js は gain のみ操作） ---
+// ミュート状態の単一情報源は audio.js の isMuted()。main.js は永続化とボタン表示のみ担う。
+
+function renderMuteButton() {
+  muteBtn.textContent = isMuted() ? '音: オフ' : '音: オン';
+}
+
+let initialMuted = false;
+try {
+  initialMuted = loadMuted(window.localStorage);
+} catch {
+  // window.localStorage のプロパティアクセス自体が失敗し得る（SPEC §3.5）
+  initialMuted = false;
+}
+setAudioMuted(initialMuted);
+renderMuteButton();
+
+muteBtn.addEventListener('click', () => {
+  unlockAudio(); // ジェスチャ内で AudioContext を生成・resume する
+  const next = !isMuted();
+  setAudioMuted(next);
+  try {
+    saveMuted(window.localStorage, next);
+  } catch {
+    // Storage 不可でも動作は続行
+  }
+  renderMuteButton();
+});
 
 // スペースキー（SPEC §4.1）:
 // document レベルで処理。操作可能要素上の場合はネイティブ挙動に委譲する。

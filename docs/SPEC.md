@@ -180,12 +180,12 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
     | 2.5 | 0.25 | 2.0s | 上位 |
     | 3.0 | 0.30 | 1.5s | 上位 |
 
-  - 各部分振動は `OscillatorNode`（sine）+ `GainNode`（指数減衰 envelope）。hum だけ2オシレータ（±0.3% デチューン）でうねりを出す。
+  - 各部分振動は `OscillatorNode`（sine）+ `GainNode`（指数減衰 envelope）。hum だけ2オシレータ（±0.3% デチューン）でうねりを出す。表の振幅はオシレータ1つあたり（hum は2オシレータそれぞれが 0.50 で鳴る）。
   - **打撃ノイズ**: 0.05秒の白色ノイズバッファを `BiquadFilterNode`（bandpass、中心 2kHz、Q≈1）に通し、50ms の指数減衰。打撃の「アタック」を表現。
 - **マスタ체인**: 各 voice → masterGain(0.8) → `DynamicsCompressorNode` → destination。連打時のクリップ防止。
 - **ボイス上限**: 同時発音6 voice を超えたら最古の voice を停止（steal）。
 - **ミュート**: audio.js の `setMuted(bool)` / `isMuted()` は **masterGain とメモリ上の状態のみ操作**する（ミュート時は masterGain を 0 にし、合成自体もスキップ）。**`MUTED_KEY` への永続化は main.js の責務**（state.js の `loadMuted` / `saveMuted` 経由）。ミュートトグルは UI に常設（鐘と別に配置）。
-- audio.js は state.js を参照せず、`playStrike()` / `setMuted()` / `isMuted()` の最小APIのみ公開する。
+- audio.js は state.js を参照せず、`playStrike()` / `setMuted()` / `isMuted()` / `unlock()` の最小APIのみ公開する。`unlock()` はユーザージェスチャ内で AudioContext を生成・resume するためのもので、ミュートトグルからも呼ぶ。
 
 ### 4.3 ビジュアル
 
