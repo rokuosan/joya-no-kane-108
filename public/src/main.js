@@ -60,6 +60,9 @@ const doneHistoryListEl = $('done-history-list');
 // prefers-reduced-motion 判定（SPEC §4.3）
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
+// 履歴の表示件数（SPEC §4.7。state.js の HISTORY_LIMIT=20 とは別概念）
+const DISPLAY_HISTORY_LIMIT = 5;
+
 // 花びら
 const petals = createPetalField($('petals'), { reducedMotion });
 
@@ -96,6 +99,10 @@ function saveRun() {
 }
 
 let run = loadRun();
+
+// 解放演出フラグ: ライブの done 遷移時のみ true になる（renderDoneCard が消費）。
+// リロード復元時は false なので演出なしの即時表示になる（SPEC §4.4）。
+let pendingReleaseAnimation = false;
 
 // --- 描画 ---
 
@@ -143,12 +150,13 @@ function doStrike() {
   run = strike(run, Date.now());
   // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
   if (run === before) return;
+  const justFinished = run.phase === 'done' && before.phase === 'ringing';
   playStrike(); // 鐘の音（ミュート中・AudioContext 不可時は無音）
   saveRun();
-  render();
-  ringBell();
-  // ライブ遷移時のみ履歴に追加（SPEC §3.6 の二重追加ガード）
-  if (run.phase === 'done' && before.phase === 'ringing') {
+  // ライブ遷移時のみ履歴に追加（SPEC §3.6 の二重追加ガード）。
+  // render の前に行うことで、完走カードの履歴に今件の完走が含まれるようにする
+  if (justFinished) {
+    pendingReleaseAnimation = true;
     try {
       appendHistory(window.localStorage, {
         finishedAt: run.finishedAt,
@@ -159,6 +167,10 @@ function doStrike() {
     } catch {
       // Storage 不可でも完走表示は続行
     }
+  }
+  render();
+  ringBell();
+  if (justFinished) {
     // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
     restartBtn.focus();
   }
@@ -175,6 +187,7 @@ function beginRinging() {
 function restart() {
   run = createInitialRun();
   saveRun();
+  wishInput.value = ''; // fresh な intro では前回の願いをクリアする
   render();
   // 非表示になる #restart から intro の主要操作へ focus を移す
   startBtn.focus();
@@ -183,12 +196,14 @@ function restart() {
 // --- 完走カード・履歴・シェア（SPEC §4.4〜4.8） ---
 
 function renderDoneCard() {
+  // 解放演出はライブの done 遷移時のみ再生（SPEC §4.4）。リロード復元時は false。
+  const animate = !reducedMotion && pendingReleaseAnimation;
+  pendingReleaseAnimation = false;
   doneDurationEl.textContent = formatDuration(run.finishedAt - run.startedAt);
   if (run.wish) {
     doneWishEl.textContent = run.wish;
     doneWishEl.hidden = false;
-    // 解放演出: アニメーションを再トリガー（reduced-motion 時は即時表示）
-    if (!reducedMotion) {
+    if (animate) {
       doneWishEl.classList.remove('release');
       void doneWishEl.offsetWidth;
       doneWishEl.classList.add('release');
@@ -207,7 +222,7 @@ function renderHistory() {
   } catch {
     history = [];
   }
-  const recent = history.slice(0, 5);
+  const recent = history.slice(0, DISPLAY_HISTORY_LIMIT);
   for (const [listEl, wrapEl] of [
     [introHistoryListEl, introHistoryEl],
     [doneHistoryListEl, doneHistoryEl],
@@ -248,6 +263,7 @@ async function copyShareText() {
       ta.setAttribute('readonly', '');
       ta.style.position = 'absolute';
       ta.style.left = '-9999px';
+      ta.style.top = '0'; // select() 時のページスクロール防止
       document.body.appendChild(ta);
       ta.select();
       ok = document.execCommand('copy');
@@ -335,9 +351,9 @@ function updateCountdown() {
     clearInterval(countdownTimer);
     countdownTimer = null;
   }
+  return parts;
 }
-updateCountdown();
-if (!countdownParts(Date.now(), TARGET_ISO).done) {
+if (!updateCountdown().done) {
   countdownTimer = setInterval(updateCountdown, 1000);
 }
 
