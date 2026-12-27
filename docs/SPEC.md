@@ -24,7 +24,7 @@
 
 - バックエンド、アカウント、サーバー側保存
 - 音声ファイル・画像・Webフォントなど外部アセットの利用
-- ビルド工程、フレームワーク、パッケージ依存の追加
+- ビルド工程、フレームワーク、依存パッケージの追加（package.json は `type: module` 宣言のみに使用、5章参照）
 - PWA化（manifest / service worker）、モバイルネイティブ化
 - 多言語対応（日本語のみ）
 
@@ -106,7 +106,7 @@ export const WISH_MAX_LENGTH = 100;
 | 関数 | 入力 | 出力 | 説明 |
 |---|---|---|---|
 | `createInitialRun()` | なし | run | `phase: 'intro'`, `strikes: 0`, `wish: null`, `startedAt/finishedAt: null` |
-| `startRinging(run, wish, now)` | run, wish文字列, ms | 新しい run | `phase: 'ringing'`, `startedAt: now`。wish は trim・100字切り詰め・空なら null |
+| `startRinging(run, wish, now)` | run, wish文字列, ms | 新しい run | `phase: 'ringing'`, `startedAt: now`。wish は trim・100字切り詰め・空なら null。`phase !== 'intro'` の run に対する呼び出しは現在の run をそのまま返す（ガード） |
 | `strike(run, now)` | run, ms | 新しい run（不変） | `strikes + 1`。`strikes === TOTAL` になった瞬間に `phase: 'done'`, `finishedAt: now`。`phase !== 'ringing'` または `strikes >= TOTAL` の run に対する strike は同じ run を返す（冪等・ガード） |
 | `remaining(run)` | run | number | `TOTAL - strikes`（0未満にならない） |
 | `formatDuration(ms)` | ms | string | `"45秒"` / `"12分34秒"` / `"1時間2分3秒"` 形式。ms < 1000 なら `"0秒"` |
@@ -116,14 +116,14 @@ export const WISH_MAX_LENGTH = 100;
 | `serializeRun(run)` / `parseRun(json)` | run / 文字列 | 文字列 / run | 進行の保存と復元。`parseRun` は不正JSON・スキーマ不一致・strikes 範囲外で `null` を返す（呼び出し側が intro にフォールバック） |
 | `loadHistory(storage)` | Storage | 履歴配列 | `HISTORY_KEY` を読む。不正なら `[]` |
 | `appendHistory(storage, record)` | Storage, 1件 | 新しい履歴配列 | 先頭に追加し `HISTORY_LIMIT`（20件）で切り詰め、保存して返す |
-| `isMuted(storage)` / `setMuted(storage, muted)` | Storage | boolean | ミュート状態の読み書き |
+| `loadMuted(storage)` / `saveMuted(storage, muted)` | Storage | boolean | ミュート状態の永続化（MUTED_KEY）の読み書き。audio.js の setMuted / isMuted（gain 操作）とは別責務。4.2 参照 |
 
 ### 3.4 シェアテキストの書式
 
 ```
 除夜の鐘 108
 108回の鐘を鳴らし、108の煩悩を消しました。
-かかった時間: {formatDuration(durationMs)}
+かかった時間: {formatDuration(run.finishedAt - run.startedAt)}
 {wish がある場合のみ: 手放したもの: {wish}}
 #除夜の鐘108
 ```
@@ -150,13 +150,15 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 ```
 
 - `strike()` は `phase === 'ringing'` でのみ有効（他フェーズでは無変化の run を返す）。
-- done 遷移は `strike()` 内で完結させる。履歴への追加は main.js が done 遷移を検知したとき1回だけ行う（二重追加ガード: 保存済み run の `finishedAt` と比較、または処理済みフラグ）。
+- done 遷移は `strike()` 内で完結させる。履歴への追加は main.js が **`strike()` が done 遷移した瞬間（ライブ遷移）にのみ**行う。リロード時は done カードを表示するが追加しない（フラグ不要: 「ライブ遷移時のみ追加」でガードが自明になる）。
 
 ## 4. 各機能の詳細
 
 ### 4.1 鐘インタラクションと aria-live
 
-- 鐘は `<button>` 要素（`#bell`）とする。`button` は Space / Enter で `click` を発火するため、イベントは `click` のみに統一する（二重発火を避ける）。
+- 鐘は `<button>` 要素（`#bell`）とする。マウス / タップは `click` のみで処理する。
+- スペースキー: document レベルの `keydown` で処理する。フォーカスされている要素が操作可能要素（input / textarea / button / select / a / contenteditable）の場合はその要素のネイティブ挙動に任せ、strike しない。それ以外（例: body）では strike を発火し `preventDefault()` する（ページスクロール防止）。`#bell` 自身にフォーカスがある場合はネイティブの `click` が発火するため、document 側はスキップされる（操作可能要素ルールに包含）。
+- ringing フェーズ突入時は `#bell.focus()` して、すぐにスペースキーで鳴らせるようにする。
 - 連打対策: 音のボイス上限（4.2）とあわせて、100ms 未満の間隔の連打は視覚エフェクトのみ抑止してよいが、`strike()` のカウントは毎回確実に行う。
 - aria-live: `<p aria-live="polite" id="status">` に「残り n 回」を更新する。done 遷移時は「完走しました」と読み上げる表示に切り替える。
 - 鐘のボタンには `aria-label="鐘を鳴らす（残り n 回）"` を付け、カウンター更新時に同期する。
@@ -182,7 +184,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
   - **打撃ノイズ**: 0.05秒の白色ノイズバッファを `BiquadFilterNode`（bandpass、中心 2kHz、Q≈1）に通し、50ms の指数減衰。打撃の「アタック」を表現。
 - **マスタ체인**: 各 voice → masterGain(0.8) → `DynamicsCompressorNode` → destination。連打時のクリップ防止。
 - **ボイス上限**: 同時発音6 voice を超えたら最古の voice を停止（steal）。
-- **ミュート**: `setMuted(true)` では masterGain を 0 にし、合成自体もスキップ。状態は `MUTED_KEY` に保存。ミュートトグルは UI に常設（鐘と別に配置）。
+- **ミュート**: audio.js の `setMuted(bool)` / `isMuted()` は **masterGain とメモリ上の状態のみ操作**する（ミュート時は masterGain を 0 にし、合成自体もスキップ）。**`MUTED_KEY` への永続化は main.js の責務**（state.js の `loadMuted` / `saveMuted` 経由）。ミュートトグルは UI に常設（鐘と別に配置）。
 - audio.js は state.js を参照せず、`playStrike()` / `setMuted()` / `isMuted()` の最小APIのみ公開する。
 
 ### 4.3 ビジュアル
@@ -190,7 +192,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 - **配色・書体**: 深夜の空（濃紺〜墨黒のグラデーション、星を静かに散らす程度でよい）、アクセントは金（#d4af37 系）と白。書体は明朝体: `"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif` のフォールバックチェーン（Webフォントは読み込まない）。
 - **ripple**: 鐘ボタンにCSSアニメーション（疑似要素の scale+fade、600ms）。連打時はアニメーションをリスタートさせる（クラス除去 → reflow → 再付与）。
 - **花びら canvas（public/src/particles.js）**:
-  - 鐘ボタンの背后に全面配置の `<canvas>`（`pointer-events: none`、`devicePixelRatio` 対応、`resize` で再サイズ）。
+  - 鐘の後ろに全面配置の `<canvas>`（`pointer-events: none`、`devicePixelRatio` 対応、`resize` で再サイズ）。
   - 1打につき鐘の中心から8〜15枚の花びらを生成。金色・白・薄紅のパレット、下方向へゆらぎながら落下、寿命3〜5秒でフェードアウト。
   - 粒子は配列で管理し、寿命切れを除去。`requestAnimationFrame` ループは粒子0のとき停止する。
 - **prefers-reduced-motion**: `matchMedia('(prefers-reduced-motion: reduce)')` が true のとき、花びら・ripple アニメーション・願いの浮き上がり演出を無効化（静的な表示切替のみ）。音は維持。
@@ -217,7 +219,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 ### 4.7 localStorage 履歴
 
 - キー: `joya108:history:v1`（3.5参照）。配列 JSON、newest first、最大20件。
-- intro フェーズと done カードに「過去の完走」を最大5件表示（日付 + 時間 + 願いの有無）。全件表示はしない。
+- intro フェーズと done カードに「過去の完走」を最大5件表示（日付 + 時間 + 願いの有無）。全件表示はしない。日付・時間は `toLocaleString('ja-JP')` で整形する（main.js の責務）。
 - 読み書きは try/catch。Storage 不可でも完走カード・シェアは動く（履歴なしで続行）。
 
 ### 4.8 clipboard フォールバック
@@ -256,14 +258,18 @@ public/
                         state.js に依存しない。
     main.js           … 唯一の「つなぎ役」。DOM 取得、イベント配線、state.js の関数を
                         呼ぶ、audio/particles を起動、localStorage（実 Storage）の
-                        読み書き、カウントダウンの interval、done 検知時の履歴追加。
+                        読み書き、ミュートの永続化、カウントダウンの interval、done 検知時の履歴追加。
 test/
   state.test.js       … node:test による state.js のテスト（6章参照）。
                         `../public/src/state.js` を import する。
 wrangler.jsonc        … Cloudflare Workers 設定（Worker 名・assets ディレクトリ）。
+package.json          … `{ "type": "module" }` のみ宣言。node:test が
+                        public/src/state.js を ESM として import するため。
+                        依存パッケージは持たない。
 ```
 
 - 依存方向: `main.js → {state.js, audio.js, particles.js}` の一方向のみ。循環依存を作らない。
+- ルートの `package.json` は `"type": "module"` のみ宣言（依存なし）。これにより Node が `test/state.test.js` と `public/src/state.js` を ESM として解釈する（ADR-0003 参照）。
 - `public/` にはアプリ実行に必要なファイルのみを置く（docs / test は含めない）。これにより `cf deploy` のアップロード対象が明確になる。
 - `index.html` はローカルサーバー経由で開く前提（`file://` 非対応である旨を README に記載）。
 
@@ -273,6 +279,7 @@ wrangler.jsonc        … Cloudflare Workers 設定（Worker 名・assets ディ
 
 | 関数 | テストケース |
 |---|---|
+| `createInitialRun` | phase が intro、strikes が 0、wish / startedAt / finishedAt が null |
 | `strike` | strikes が加算される / 107→108 で done 遷移し finishedAt が入る / 108 以降の strike は無変化（冪等） / intro・done フェーズでは無変化 / 不変性（元の run が変わらない） |
 | `remaining` | 0〜108 の範囲、done 時 0 |
 | `startRinging` | wish の trim・100字切り詰め・空文字→null / startedAt が設定される |
@@ -283,10 +290,10 @@ wrangler.jsonc        … Cloudflare Workers 設定（Worker 名・assets ディ
 | `serializeRun` / `parseRun` | ラウンドトリップ一致 / 不正JSON・範囲外 strikes・未知 phase で null |
 | `loadHistory` | 空 Storage → [] / 不正JSON → [] / 正常配列 |
 | `appendHistory` | 先頭追加 / 20件超過で切り詰め / 保存結果が再読込一致 |
-| `isMuted` / `setMuted` | 既定 false / "1"/"0" の往復 |
+| `loadMuted` / `saveMuted` | 既定 false / "1"/"0" の往復 |
 
 - テスト用の Storage は `{ getItem, setItem, removeItem }` を持つ簡易オブジェクトをテスト内で定義して使う。
-- 実行: `node --test`（README 記載済み）。
+- 実行: `node --test`（Node.js 20 以上、node:test 安定版。README 記載済み）。ルートの package.json の `type: module` が前提。
 
 ### 6.2 テストしない範囲と理由
 
