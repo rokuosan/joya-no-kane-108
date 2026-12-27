@@ -1,0 +1,5 @@
+# cf deploy のビルド出力
+.cloudflare/
+
+# 依存（現状なし。cf migrate 等で追加された場合の対策）
+node_modules/
