@@ -47,7 +47,8 @@ function ensureContext() {
     // 生成済みの context があれば閉じるを試みる（稀な edge case）
     if (ctx != null) {
       try {
-        ctx.close();
+        // close() は Promise を返すため拒否も捕捉する（unhandled rejection 防止）
+        ctx.close().catch(() => {});
       } catch {
         // ignore
       }
