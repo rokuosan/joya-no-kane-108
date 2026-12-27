@@ -43,6 +43,12 @@ AIエージェントチームの活動と問題のログ。ユーザーの指示
   Rex ペインにも worker の実行記録が残らず、原因は特定不能（ハーネス側の障害と推測）
   → 対応: **lead が実装を引き継ぐ**（worker 役割のフォールバック）。
   チーム構成は planner（企画・仕様）+ lead（実装）+ reviewer（レビュー）になる
+- 20:55 PR#2（feat/core）レビュー → マージ完了:
+  reviewer が Critical 1（done 遷移時の aria-live 通知・灯の消灯）+ Warning 3
+  （parseRun 整合性、loadHistory 検証、focus 管理）+ Suggestion を指摘
+  → 修正コミット 5 件で全て反映 → 再検証で 5/5 解決 → マージ（merge コミット）
+  → 非ブロック提案（done+strikes≠TOTAL 検証、履歴エントリの整数チェック）は
+  状態機械上到達不能なケースのみため今回は見送り
 
 ## 運用メモ
 
