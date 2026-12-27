@@ -26,6 +26,7 @@ const phases = {
 };
 const bell = $('bell');
 const statusEl = $('status');
+const srStatusEl = $('sr-status');
 const lanternsEl = $('lanterns');
 const startBtn = $('start');
 const restartBtn = $('restart');
@@ -80,14 +81,19 @@ function showPhase(phase) {
 
 function render() {
   showPhase(run.phase);
+  // 灯はフェーズによらず strikes に基づいて更新（done 遷移でも108番目の灯を消す）
+  for (let i = 0; i < lanternEls.length; i++) {
+    lanternEls[i].classList.toggle('out', i < run.strikes);
+  }
   if (run.phase === 'ringing') {
     const left = remaining(run);
     statusEl.textContent = `残り ${left} 回`;
     bell.setAttribute('aria-label', `鐘を鳴らす（残り ${left} 回）`);
-    // 鳴らすたびに灯を1つずつ消す（先頭から run.strikes 個を消灯）
-    for (let i = 0; i < lanternEls.length; i++) {
-      lanternEls[i].classList.toggle('out', i < run.strikes);
-    }
+    srStatusEl.textContent = `残り ${left} 回`;
+  } else if (run.phase === 'done') {
+    srStatusEl.textContent = '完走しました';
+  } else {
+    srStatusEl.textContent = '';
   }
 }
 
@@ -107,7 +113,8 @@ function doStrike() {
   if (run.phase !== 'ringing') return;
   const before = run;
   run = strike(run, Date.now());
-  if (run === before) return; // ガード発動時は何もしない
+  // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
+  if (run === before) return;
   saveRun();
   render();
   ringBell();
@@ -123,6 +130,8 @@ function doStrike() {
     } catch {
       // Storage 不可でも完走表示は続行
     }
+    // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
+    restartBtn.focus();
   }
 }
 
@@ -137,6 +146,8 @@ function restart() {
   run = createInitialRun();
   saveRun();
   render();
+  // 非表示になる #restart から intro の主要操作へ focus を移す
+  startBtn.focus();
 }
 
 // --- イベント配線 ---
@@ -148,7 +159,7 @@ bell.addEventListener('click', doStrike);
 // スペースキー（SPEC §4.1）:
 // document レベルで処理。操作可能要素上の場合はネイティブ挙動に委譲する。
 document.addEventListener('keydown', (event) => {
-  if (event.key !== ' ' && event.code !== 'Space') return;
+  if (event.key !== ' ') return;
   if (run.phase !== 'ringing') return;
   const target = event.target;
   if (target instanceof HTMLElement) {
