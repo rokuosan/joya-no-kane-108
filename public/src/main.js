@@ -252,16 +252,19 @@ async function copyShareText() {
   let ok = false;
   // 主経路: clipboard API（SPEC §4.8）。1秒のタイムアウトを被せる（ハング対策）
   if (navigator.clipboard != null && navigator.clipboard.writeText != null) {
+    let timer;
     try {
       await Promise.race([
         navigator.clipboard.writeText(text),
         new Promise((_, reject) => {
-          setTimeout(() => reject(new Error('clipboard timeout')), CLIPBOARD_TIMEOUT_MS);
+          timer = setTimeout(() => reject(new Error('clipboard timeout')), CLIPBOARD_TIMEOUT_MS);
         }),
       ]);
       ok = true;
     } catch {
       ok = false;
+    } finally {
+      clearTimeout(timer); // writeText が先に解決した場合もタイマーを解除（無害だが意図を明示）
     }
   }
   // フォールバック1: textarea + execCommand
