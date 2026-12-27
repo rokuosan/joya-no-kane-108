@@ -22,17 +22,14 @@
 
 ## 技術
 
-- HTML / CSS / JS のみによる静的Webアプリ
+- HTML / CSS / JS のみによる静的Webアプリ（アプリ本体は `public/` 配下）
 - ビルド工程なし、バックエンドなし、外部依存なし
-- `index.html` をブラウザで開くだけで動く
+- ES modules を使用するため、ローカルサーバー必須（`file://` 非対応）
 
 ## 動かし方
 
 ```sh
-# 方法1: 直接開く
-open index.html
-
-# 方法2: ローカルサーバー
+cd public
 python3 -m http.server 8000
 # → http://localhost:8000
 ```
@@ -42,6 +39,17 @@ python3 -m http.server 8000
 ```sh
 node --test
 ```
+
+## デプロイ
+
+Cloudflare Workers の assets-only Worker としてデプロイする（[ADR-0004](docs/adr/0004-cloudflare-workers-deploy.md)）。
+
+```sh
+cf deploy
+```
+
+- Worker 名: `joya-no-kane-108`
+- URL: （デプロイ後に追記）
 
 ## チームとプロセス
 
