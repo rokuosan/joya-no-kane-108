@@ -269,9 +269,147 @@ h1 {
   outline: none;
 }
 
+/* カウントダウンヘッダー（常設） */
+.app-header {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 2;
+}
+
+.countdown {
+  margin: 0;
+  font-size: 0.9rem;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+  background: rgba(10, 14, 26, 0.6);
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  padding: 0.4em 1.1em;
+  white-space: nowrap;
+}
+
+/* 願い入力（intro） */
+.wish-input {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  width: 100%;
+  max-width: 360px;
+  text-align: left;
+}
+
+.wish-input label {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+
+.wish-input input {
+  font-family: inherit;
+  font-size: 1rem;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--gold-soft);
+  border-radius: 8px;
+  padding: 0.7em 0.9em;
+}
+
+.wish-input input:focus-visible {
+  outline: none;
+  border-color: var(--gold);
+}
+
+/* 完走カード */
+.done-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  border: 1px solid var(--gold-soft);
+  border-radius: 12px;
+  padding: 1.4rem 1.8rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.done-stat {
+  margin: 0;
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+}
+
+.done-wish {
+  margin: 0.4rem 0 0;
+  padding-top: 0.8rem;
+  border-top: 1px dashed var(--gold-soft);
+  font-size: 1rem;
+  letter-spacing: 0.06em;
+  color: var(--gold);
+}
+
+/* 願いの解放演出（フェード+浮き上がり、1.5秒） */
+.done-wish.release {
+  animation: wish-release 1.5s ease-out;
+}
+
+@keyframes wish-release {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* シェア用フォールバック textarea */
+.share-fallback {
+  width: 100%;
+  max-width: 360px;
+  min-height: 5em;
+  font-family: inherit;
+  font-size: 0.85rem;
+  color: var(--white);
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--gold-soft);
+  border-radius: 8px;
+  padding: 0.7em 0.9em;
+  resize: vertical;
+}
+
+/* 過去の完走履歴 */
+.history {
+  width: 100%;
+  max-width: 400px;
+  text-align: left;
+}
+
+.history-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--dim);
+}
+
+.history-list {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+  font-size: 0.85rem;
+  color: var(--dim);
+}
+
 /* prefers-reduced-motion: アニメーション・トランジションを無効化（SPEC §4.3） */
 @media (prefers-reduced-motion: reduce) {
   .bell.ring::after {
+    animation: none;
+  }
+
+  .done-wish.release {
     animation: none;
   }
 

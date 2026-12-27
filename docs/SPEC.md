@@ -219,7 +219,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 ### 4.7 localStorage 履歴
 
 - キー: `joya108:history:v1`（3.5参照）。配列 JSON、newest first、最大20件。
-- intro フェーズと done カードに「過去の完走」を最大5件表示（日付 + 時間 + 願いの有無）。全件表示はしない。日付・時間は `toLocaleString('ja-JP')` で整形する（main.js の責務）。
+- intro フェーズと done カードに「過去の完走」を最大5件表示（日付 + 時間 + 所要時間 + 願いの有無）。全件表示はしない。日付・時間は `toLocaleString('ja-JP')` で整形する（main.js の責務）。表示件数は main.js の `DISPLAY_HISTORY_LIMIT` で制御する（state.js の `HISTORY_LIMIT` とは別概念）。
 - 読み書きは try/catch。Storage 不可でも完走カード・シェアは動く（履歴なしで続行）。
 
 ### 4.8 clipboard フォールバック
