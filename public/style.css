@@ -1,0 +1,244 @@
+/* 除夜の鐘 108 — 深夜の空・明朝体・ripple（SPEC §4.3） */
+
+:root {
+  --bg-top: #0a0e1a;
+  --bg-bottom: #05070d;
+  --gold: #d4af37;
+  --gold-soft: rgba(212, 175, 55, 0.35);
+  --white: #f5f2ea;
+  --dim: rgba(245, 242, 234, 0.55);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  background: radial-gradient(ellipse at 50% 18%, #141b33 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
+  background-attachment: fixed;
+  color: var(--white);
+  font-family: "Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* 星を静かに散らす（SPEC §4.3） */
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  background-image:
+    radial-gradient(1px 1px at 12% 22%, rgba(255, 255, 255, 0.5), transparent),
+    radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.35), transparent),
+    radial-gradient(1.5px 1.5px at 46% 16%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 63% 6%, rgba(255, 255, 255, 0.45), transparent),
+    radial-gradient(1px 1px at 78% 20%, rgba(255, 255, 255, 0.3), transparent),
+    radial-gradient(1.5px 1.5px at 90% 12%, rgba(255, 255, 255, 0.4), transparent),
+    radial-gradient(1px 1px at 8% 45%, rgba(255, 255, 255, 0.25), transparent),
+    radial-gradient(1px 1px at 94% 38%, rgba(255, 255, 255, 0.3), transparent);
+}
+
+/* 花びら canvas（鐘の後ろ・全面配置） */
+#petals {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  z-index: 0;
+}
+
+main {
+  position: relative;
+  z-index: 1;
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 2rem 1rem;
+  text-align: center;
+}
+
+/* フェーズ切り替え（.is-active のみ表示） */
+.phase {
+  display: none;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.6rem;
+  width: 100%;
+  max-width: 560px;
+}
+
+.phase.is-active {
+  display: flex;
+}
+
+h1 {
+  margin: 0;
+  font-size: clamp(2rem, 8vmin, 3.4rem);
+  font-weight: 400;
+  letter-spacing: 0.18em;
+}
+
+.title-num {
+  color: var(--gold);
+}
+
+.done-title {
+  margin: 0;
+  font-size: clamp(1.6rem, 6vmin, 2.6rem);
+  font-weight: 400;
+  letter-spacing: 0.15em;
+  color: var(--gold);
+}
+
+.lead {
+  margin: 0;
+  font-size: clamp(0.95rem, 3vmin, 1.15rem);
+  letter-spacing: 0.08em;
+  color: var(--dim);
+}
+
+.hint {
+  margin: 0;
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  color: var(--dim);
+}
+
+/* ステータス（aria-live） */
+.status {
+  margin: 0;
+  min-height: 1.6em;
+  font-size: clamp(1.2rem, 4.5vmin, 1.8rem);
+  letter-spacing: 0.12em;
+  color: var(--gold);
+}
+
+/* 煩悩の灯グリッド（108個） */
+.lanterns {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11px, 1fr));
+  gap: 7px;
+  width: 100%;
+  max-width: 440px;
+  padding: 0 0.5rem;
+}
+
+.lantern {
+  width: 11px;
+  height: 15px;
+  justify-self: center;
+  border-radius: 50% 50% 46% 46%;
+  background: radial-gradient(circle at 50% 32%, #ffe9a8 0%, var(--gold) 72%);
+  box-shadow: 0 0 7px var(--gold-soft);
+  transition: opacity 400ms ease, filter 400ms ease, box-shadow 400ms ease;
+}
+
+.lantern.out {
+  background: #232838;
+  box-shadow: none;
+  opacity: 0.35;
+  filter: saturate(0);
+}
+
+/* 鐘ボタン */
+.bell-wrap {
+  position: relative;
+}
+
+.bell {
+  position: relative;
+  width: min(46vmin, 250px);
+  height: min(46vmin, 250px);
+  border-radius: 50%;
+  border: 2px solid var(--gold-soft);
+  background: radial-gradient(circle at 35% 28%, #2a3352 0%, #131a30 55%, #0a0e1a 100%);
+  color: var(--gold);
+  cursor: pointer;
+  padding: 0;
+  transition: border-color 200ms ease, box-shadow 200ms ease;
+}
+
+.bell:hover,
+.bell:focus-visible {
+  border-color: var(--gold);
+  box-shadow: 0 0 24px var(--gold-soft);
+  outline: none;
+}
+
+.bell-face {
+  font-size: clamp(3rem, 13vmin, 5.5rem);
+  letter-spacing: 0;
+  user-select: none;
+}
+
+/* ripple（連打時は main.js がクラス除去→reflow→再付与でリスタート） */
+.bell::after {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  border-radius: 50%;
+  border: 2px solid var(--gold);
+  opacity: 0;
+  transform: scale(1);
+  pointer-events: none;
+}
+
+.bell.ring::after {
+  animation: ripple 600ms ease-out;
+}
+
+@keyframes ripple {
+  from {
+    opacity: 0.85;
+    transform: scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.35);
+  }
+}
+
+/* 共通ボタン */
+.btn-primary {
+  font-family: inherit;
+  font-size: 1.05rem;
+  letter-spacing: 0.12em;
+  color: var(--white);
+  background: transparent;
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  padding: 0.85em 2.4em;
+  cursor: pointer;
+  transition: background 200ms ease, border-color 200ms ease;
+}
+
+.btn-primary:hover,
+.btn-primary:focus-visible {
+  background: rgba(212, 175, 55, 0.12);
+  border-color: var(--gold);
+  outline: none;
+}
+
+/* prefers-reduced-motion: アニメーション・トランジションを無効化（SPEC §4.3） */
+@media (prefers-reduced-motion: reduce) {
+  .bell.ring::after {
+    animation: none;
+  }
+
+  .lantern,
+  .bell,
+  .btn-primary {
+    transition: none;
+  }
+}
