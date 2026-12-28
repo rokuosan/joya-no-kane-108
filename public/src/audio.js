@@ -12,6 +12,13 @@ const ATTACK = 0.005; // 5ms
 const NOISE_DECAY = 0.05; // 打撃ノイズの減衰
 const NOISE_AMPLITUDE = 0.25; // 打撃ノイズの振幅（聴感調整値。spec に数値指定なし）
 const HUM_DETUNE = 0.003; // ±0.3%
+// 打ごとの変化（単調さの解消: 毎回同じ音にしない）
+const STRIKE_DETUNE = 0.02; // 打ごとに ±2% デチューン
+const STRIKE_VOL_MIN = 0.85; // 打ごとの音量ばらつき
+const STRIKE_VOL_MAX = 1.1;
+// 残響（合成インパルスの ConvolverNode。外部アセット禁止）
+const REVERB_DECAY = 1.8; // インパルス長（秒）
+const WET_GAIN = 0.25; // 残響の_mix_ 量
 
 // 部分振動: [周波数倍率, 振幅, 減衰（秒）]
 const PARTIALS = [
@@ -27,7 +34,10 @@ const PARTIALS = [
 let ctx = null;
 let masterGain = null;
 let compressor = null;
+let convolver = null;
+let wetGain = null;
 let noiseBuffer = null;
+let impulseBuffer = null;
 let voices = []; // { gains, oscillators, noise, endTime }
 let muted = false;
 
@@ -40,7 +50,15 @@ function ensureContext() {
     masterGain = ctx.createGain();
     masterGain.gain.value = muted ? 0 : MASTER_GAIN;
     compressor = ctx.createDynamicsCompressor();
+    // 残響: masterGain の一部を合成インパルスの ConvolverNode へ回し、wet で compressor へ
+    convolver = ctx.createConvolver();
+    convolver.buffer = getImpulse(ctx);
+    wetGain = ctx.createGain();
+    wetGain.gain.value = WET_GAIN;
     masterGain.connect(compressor);
+    masterGain.connect(convolver);
+    convolver.connect(wetGain);
+    wetGain.connect(compressor);
     compressor.connect(ctx.destination);
   } catch (err) {
     console.warn('AudioContext の生成に失敗しました（音なしで続行します）', err);
@@ -81,13 +99,28 @@ function getNoiseBuffer(c) {
   return noiseBuffer;
 }
 
+/** 残響用の合成インパルス（指数減衰する白色ノイズ）。キャッシュする。 */
+function getImpulse(c) {
+  if (impulseBuffer == null) {
+    const length = Math.floor(c.sampleRate * REVERB_DECAY);
+    impulseBuffer = c.createBuffer(2, length, c.sampleRate);
+    for (let ch = 0; ch < 2; ch++) {
+      const data = impulseBuffer.getChannelData(ch);
+      for (let i = 0; i < length; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / length, 2.5);
+      }
+    }
+  }
+  return impulseBuffer;
+}
+
 /**  endTime を超えた voice を除去する（lazy pruning）。 */
 function pruneVoices(c) {
   const now = c.currentTime;
   voices = voices.filter((voice) => voice.endTime > now);
 }
 
-function createVoice(c) {
+function createVoice(c, detune, vol) {
   const now = c.currentTime;
   const oscillators = [];
   const gains = [];
@@ -111,13 +144,13 @@ function createVoice(c) {
   };
 
   for (const [ratio, amplitude, decay] of PARTIALS) {
-    const freq = F0 * ratio;
+    const freq = F0 * ratio * detune;
     if (ratio === 0.5) {
       // hum: ±0.3% デチューンの2オシレータでうねりを出す
-      addOsc(freq * (1 + HUM_DETUNE), amplitude, decay);
-      addOsc(freq * (1 - HUM_DETUNE), amplitude, decay);
+      addOsc(freq * (1 + HUM_DETUNE), amplitude * vol, decay);
+      addOsc(freq * (1 - HUM_DETUNE), amplitude * vol, decay);
     } else {
-      addOsc(freq, amplitude, decay);
+      addOsc(freq, amplitude * vol, decay);
     }
   }
 
@@ -129,7 +162,7 @@ function createVoice(c) {
   filter.frequency.value = 2000;
   filter.Q.value = 1;
   const noiseGain = c.createGain();
-  noiseGain.gain.setValueAtTime(NOISE_AMPLITUDE, now);
+  noiseGain.gain.setValueAtTime(NOISE_AMPLITUDE * vol, now);
   noiseGain.gain.exponentialRampToValueAtTime(0.0001, now + NOISE_DECAY);
   noise.connect(filter);
   filter.connect(noiseGain);
@@ -190,7 +223,10 @@ export function playStrike() {
       const oldest = voices.shift();
       stopVoice(oldest, c);
     }
-    const voice = createVoice(c);
+    // 打ごとにデチューンと音量を変える（毎回同じ音にしない）
+    const detune = 1 + (Math.random() * 2 - 1) * STRIKE_DETUNE;
+    const vol = STRIKE_VOL_MIN + Math.random() * (STRIKE_VOL_MAX - STRIKE_VOL_MIN);
+    const voice = createVoice(c, detune, vol);
     voices.push(voice);
   } catch (err) {
     console.warn('鐘の音の再生に失敗しました（無音で続行します）', err);
