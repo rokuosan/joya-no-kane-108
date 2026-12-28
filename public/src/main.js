@@ -67,6 +67,9 @@ const DISPLAY_HISTORY_LIMIT = 5;
 // Promise が解決しないケースに備え、タイムアウトしたらフォールバックへ合流する。
 const CLIPBOARD_TIMEOUT_MS = 1000;
 
+// マイルストーン（鐘が脈動する打数）: 25% / 50% / 75%。単調さを緩和する演出の目印
+const MILESTONE_STRIKES = new Set([27, 54, 81]);
+
 // 花びら
 const petals = createPetalField($('petals'), { reducedMotion });
 
@@ -174,6 +177,12 @@ function doStrike() {
   }
   render();
   ringBell();
+  // マイルストーン（27/54/81回）で鐘を金色に脈動させ、単調さを緩和する
+  if (MILESTONE_STRIKES.has(run.strikes)) {
+    bell.classList.remove('milestone');
+    void bell.offsetWidth;
+    bell.classList.add('milestone');
+  }
   if (justFinished) {
     // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
     restartBtn.focus();

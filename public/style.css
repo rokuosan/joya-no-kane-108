@@ -232,6 +232,20 @@ h1 {
   }
 }
 
+/* マイルストーン脈動（27/54/81回）: 鐘が金色に光って消える */
+.bell.milestone {
+  animation: bell-glow 700ms ease-out;
+}
+
+@keyframes bell-glow {
+  0% {
+    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55);
+  }
+  100% {
+    box-shadow: 0 0 44px 14px rgba(212, 175, 55, 0);
+  }
+}
+
 /* ミュートトグル（常設・鐘と別に配置。ヘッダーの右列に置く） */
 .mute-toggle {
   grid-column: 3;
@@ -423,6 +437,10 @@ h1 {
   }
 
   .done-wish.release {
+    animation: none;
+  }
+
+  .bell.milestone {
     animation: none;
   }
 
