@@ -10,6 +10,8 @@ const MAX_PETALS = 15;
 const MIN_LIFE_MS = 3000;
 const MAX_LIFE_MS = 5000;
 const GRAVITY = 30; // px/s^2
+// 同時生存粒子の上限。108連打で花びらが画面を覆い完走カードを隠すのを防ぐ
+const MAX_PARTICLES = 260;
 
 /**
  * @param {HTMLCanvasElement} canvas
@@ -31,8 +33,12 @@ export function createPetalField(canvas, { reducedMotion = false } = {}) {
 
   function spawn(x, y) {
     if (reducedMotion) return;
-    const count =
-      MIN_PETALS + Math.floor(Math.random() * (MAX_PETALS - MIN_PETALS + 1));
+    const room = MAX_PARTICLES - particles.length;
+    if (room <= 0) return;
+    const count = Math.min(
+      MIN_PETALS + Math.floor(Math.random() * (MAX_PETALS - MIN_PETALS + 1)),
+      room,
+    );
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
       const speed = 40 + Math.random() * 80;
