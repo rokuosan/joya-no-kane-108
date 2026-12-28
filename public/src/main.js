@@ -125,6 +125,11 @@ function showPhase(phase) {
 
 function render() {
   showPhase(run.phase);
+  // 夜→夜明けの進行（0=深夜 1=夜明け）。背景・星・日の出に反映される
+  document.documentElement.style.setProperty(
+    '--progress',
+    String(run.strikes / TOTAL),
+  );
   // 灯はフェーズによらず strikes に基づいて更新（done 遷移でも108番目の灯を消す）
   for (let i = 0; i < lanternEls.length; i++) {
     lanternEls[i].classList.toggle('out', i < run.strikes);
