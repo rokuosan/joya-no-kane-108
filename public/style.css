@@ -177,6 +177,8 @@ h1 {
   position: relative;
 }
 
+/* 34vh 上限は低画面でのビューポート収まり用。灯グリッド・status・hint・padding を
+   含めると高さ 〜360px の横画面では数 px はみ出しスクロールしうる（フロー組みなので致命的ではない）。 */
 .bell {
   position: relative;
   width: min(38vmin, 210px, 34vh);
@@ -277,10 +279,14 @@ h1 {
 /* 共通ヘッダー（常設）。フロー組みで本文と重ならない。
    3列グリッドでカウントダウンを中央、ミュートを右に固定する */
 .app-header {
+  position: relative;
+  z-index: 1; /* #petals / body::before（fixed, z-index:0）より手前に描画する */
   display: grid;
   grid-template-columns: 1fr auto 1fr;
   align-items: center;
   padding: 1rem;
+  /* 狭い画面（〜340px）ではミュートボタンの min-content が第3列を押し広げ、
+     カウントダウンの中心がずれる。重なりより「中央配置が譲る」応答動作として許容する。 */
 }
 
 .countdown {
