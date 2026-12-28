@@ -158,3 +158,7 @@ https://joya-no-kane-108.km3.workers.dev
 - 各スプリント: 製品議論（planner）→ 実装（分担）→ 実機検証（スクリーンショット）→ reviewer レビュー → マージ → デプロイ
 - 「検証」はスクリーンショット実機確認を必須とし、コードレビューでは見えない実バグ（ヘッダー重なり、鐘が円、花びらの嵐）を捕捉した
 - レビュー指摘（108打目の意味、SPEC drift、ripple形状）はマージ前に反映した
+- **Sprint 2（音の変化＋夜明けの弧）**: 打ごとに±2%デチューン＋音量ばらつき＋残響（合成インパルスのConvolverNode）。--progress で深夜→夜明け、108で日の出。PR#12
+  - reviewer 指摘: 残響失敗が全音消失になる→dryのみへ隔離、mute後テール→wetをramp切断、星と夜明けの遷移リズム不統一→星にもtransition
+- **バグ修正（ユーザー報告）**: スペース連打で done 後に #restart（focus中）が発火し結果を見ずにメニューへ戻る → done 時の focus を見出し（tabindex=-1）へ。PR#11
+- ** reviewer の無出力障害が再発**（Sprint 2 レビュー1回目）。リトライで成功。intermittent であること再確認
