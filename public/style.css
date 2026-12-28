@@ -20,6 +20,9 @@ body {
 }
 
 body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
   background: radial-gradient(ellipse at 50% 18%, #141b33 0%, var(--bg-top) 45%, var(--bg-bottom) 100%);
   background-attachment: fixed;
   color: var(--white);
@@ -58,13 +61,12 @@ body::before {
 main {
   position: relative;
   z-index: 1;
-  min-height: 100vh;
-  min-height: 100dvh;
+  flex: 1;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 2rem 1rem;
+  padding: 1rem 1rem 2rem;
   text-align: center;
 }
 
@@ -138,13 +140,18 @@ h1 {
   color: var(--gold);
 }
 
+/* ringing は鐘・灯・ヒントをビューポート内に収めるため余白を詰める */
+#phase-ringing {
+  gap: clamp(0.6rem, 2vmin, 1.2rem);
+}
+
 /* 煩悩の灯グリッド（108個） */
 .lanterns {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(11px, 1fr));
-  gap: 7px;
+  gap: 5px;
   width: 100%;
-  max-width: 440px;
+  max-width: 400px;
   padding: 0 0.5rem;
 }
 
@@ -172,8 +179,8 @@ h1 {
 
 .bell {
   position: relative;
-  width: min(46vmin, 250px);
-  height: min(46vmin, 250px);
+  width: min(38vmin, 210px, 34vh);
+  height: min(38vmin, 210px, 34vh);
   border-radius: 50%;
   border: 2px solid var(--gold-soft);
   background: radial-gradient(circle at 35% 28%, #2a3352 0%, #131a30 55%, #0a0e1a 100%);
@@ -223,12 +230,10 @@ h1 {
   }
 }
 
-/* ミュートトグル（常設・鐘と別に配置） */
+/* ミュートトグル（常設・鐘と別に配置。ヘッダーの右列に置く） */
 .mute-toggle {
-  position: fixed;
-  top: 1rem;
-  right: 1rem;
-  z-index: 2;
+  grid-column: 3;
+  justify-self: end;
   font-family: inherit;
   font-size: 0.85rem;
   letter-spacing: 0.08em;
@@ -269,16 +274,18 @@ h1 {
   outline: none;
 }
 
-/* カウントダウンヘッダー（常設） */
+/* 共通ヘッダー（常設）。フロー組みで本文と重ならない。
+   3列グリッドでカウントダウンを中央、ミュートを右に固定する */
 .app-header {
-  position: fixed;
-  top: 1rem;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  padding: 1rem;
 }
 
 .countdown {
+  grid-column: 2;
+  justify-self: center;
   margin: 0;
   font-size: 0.9rem;
   letter-spacing: 0.1em;

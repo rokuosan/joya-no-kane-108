@@ -14,13 +14,12 @@
        aria-live の担い手はここに置く。 -->
   <p id="sr-status" class="visually-hidden" role="status" aria-live="polite"></p>
 
-  <!-- ミュートトグル（全フェーズで常設。鐘と別に配置、SPEC §4.2）。
-       動的ラベル（音: オン/オフ）で状態を伝える。aria-pressed は状態の二重表現になるため使わない -->
-  <button id="mute-toggle" class="mute-toggle" type="button">音: オン</button>
-
-  <!-- 新年までカウントダウン（全フェーズ共通ヘッダー、SPEC §4.6） -->
+  <!-- 全フェーズ共通ヘッダー（SPEC §4.2 / §4.6）。
+       カウントダウンとミュートトグルをフロー組みで並べ、本文と重ならないようにする。
+       ミュートは動的ラベル（音: オン/オフ）で状態を伝える。aria-pressed は状態の二重表現になるため使わない -->
   <header class="app-header">
     <p id="countdown" class="countdown"></p>
+    <button id="mute-toggle" class="mute-toggle" type="button">音: オン</button>
   </header>
 
   <canvas id="petals" aria-hidden="true"></canvas>
