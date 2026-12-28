@@ -2,7 +2,7 @@
 //
 // DOM 取得、イベント配線、state.js の関数を呼ぶ、particles / audio を起動、
 // localStorage（実 Storage）の読み書き、done 検知時の履歴追加、ミュート状態の永続化。
-// 依存方向: main.js → {state.js, particles.js, audio.js} の一方向のみ。
+// 依存方向: main.js → {state.js, particles.js, audio.js, kleshas.js} の一方向のみ。
 
 import {
   TOTAL,
@@ -24,6 +24,7 @@ import {
   formatCountdown,
 } from './state.js';
 import { createPetalField } from './particles.js';
+import { kleshaAt } from './kleshas.js';
 import {
   playStrike,
   setMuted as setAudioMuted,
@@ -50,6 +51,8 @@ const wishInput = $('wish');
 const doneDurationEl = $('done-duration');
 const doneWishEl = $('done-wish');
 const shareBtn = $('share');
+const kleshaFloatEl = $('klesha-float');
+const doneKleshaEl = $('done-klesha');
 const shareStatusEl = $('share-status');
 const shareFallbackEl = $('share-fallback');
 const introHistoryEl = $('intro-history');
@@ -131,7 +134,8 @@ function render() {
     bell.setAttribute('aria-label', `鐘を鳴らす（残り ${left} 回）`);
     srStatusEl.textContent = `残り ${left} 回`;
   } else if (run.phase === 'done') {
-    srStatusEl.textContent = '完走しました';
+    // 108打目も「最後の一手放し」として意味を持たせる
+    srStatusEl.textContent = `「${kleshaAt(run.strikes)}」を手放した。完走しました`;
     renderDoneCard();
   } else {
     srStatusEl.textContent = '';
@@ -176,12 +180,23 @@ function doStrike() {
     }
   }
   render();
+  // ライブ打のみ sr-status に「どの煩悩を手放したか」を載せる（復元時は render の counter のみ）
+  if (run.phase === 'ringing') {
+    srStatusEl.textContent = `「${kleshaAt(run.strikes)}」を手放した。残り ${remaining(run)} 回`;
+  }
   ringBell();
   // マイルストーン（27/54/81回）で鐘を金色に脈動させ、単調さを緩和する
   if (MILESTONE_STRIKES.has(run.strikes)) {
     bell.classList.remove('milestone');
     void bell.offsetWidth;
     bell.classList.add('milestone');
+  }
+  // 手放した煩悩の語を一瞬浮かべる（reduced-motion 時はスキップ。意味は sr-status に残る）
+  if (!reducedMotion) {
+    kleshaFloatEl.textContent = `「${kleshaAt(run.strikes)}」を手放した`;
+    kleshaFloatEl.classList.remove('show');
+    void kleshaFloatEl.offsetWidth;
+    kleshaFloatEl.classList.add('show');
   }
   if (justFinished) {
     // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
@@ -201,6 +216,8 @@ function restart() {
   run = createInitialRun();
   saveRun();
   wishInput.value = ''; // fresh な intro では前回の願いをクリアする
+  kleshaFloatEl.textContent = '';
+  kleshaFloatEl.classList.remove('show');
   render();
   // 非表示になる #restart から intro の主要操作へ focus を移す
   startBtn.focus();
@@ -213,6 +230,9 @@ function renderDoneCard() {
   const animate = !reducedMotion && pendingReleaseAnimation;
   pendingReleaseAnimation = false;
   doneDurationEl.textContent = formatDuration(run.finishedAt - run.startedAt);
+  doneKleshaEl.textContent =
+    run.strikes > 0 ? `最後に手放したもの: 『${kleshaAt(run.strikes)}』` : '';
+  doneKleshaEl.hidden = run.strikes <= 0;
   if (run.wish) {
     doneWishEl.textContent = run.wish;
     doneWishEl.hidden = false;
