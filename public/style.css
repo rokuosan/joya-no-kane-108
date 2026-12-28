@@ -7,6 +7,7 @@
   --gold-soft: rgba(212, 175, 55, 0.35);
   --white: #f5f2ea;
   --dim: rgba(245, 242, 234, 0.55);
+  --progress: 0; /* 0=深夜 1=夜明け。doStrike/render が strikes/TOTAL で更新 */
 }
 
 * {
@@ -30,13 +31,14 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 星を静かに散らす（SPEC §4.3） */
+/* 星を静かに散らす（SPEC §4.3）。夜明けに近づくほど減光する */
 body::before {
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
+  opacity: calc(1 - var(--progress) * 0.85);
   background-image:
     radial-gradient(1px 1px at 12% 22%, rgba(255, 255, 255, 0.5), transparent),
     radial-gradient(1px 1px at 28% 8%, rgba(255, 255, 255, 0.35), transparent),
@@ -56,6 +58,23 @@ body::before {
   height: 100%;
   pointer-events: none;
   z-index: 0;
+}
+
+/* 夜明けの光: --progress（0=深夜 1=夜明け）で不透明度を変える。108で日の出 */
+#dawn {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: var(--progress);
+  transition: opacity 600ms ease;
+  background: radial-gradient(
+    ellipse at 50% 100%,
+    #f7b267 0%,
+    #e88f5a 28%,
+    #7a4a63 58%,
+    transparent 85%
+  );
 }
 
 main {
@@ -491,6 +510,10 @@ h1 {
   .done-wish.release,
   .klesha-float.show {
     animation: none;
+  }
+
+  #dawn {
+    transition: none;
   }
 
   .lantern,
