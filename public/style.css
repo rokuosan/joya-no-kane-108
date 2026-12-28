@@ -159,7 +159,7 @@ h1 {
   width: 11px;
   height: 15px;
   justify-self: center;
-  border-radius: 50% 50% 46% 46%;
+  border-radius: 2px;
   background: radial-gradient(circle at 50% 32%, #ffe9a8 0%, var(--gold) 72%);
   box-shadow: 0 0 7px var(--gold-soft);
   transition: opacity 400ms ease, filter 400ms ease, box-shadow 400ms ease;
@@ -179,30 +179,33 @@ h1 {
 
 /* 34vh 上限は低画面でのビューポート収まり用。灯グリッド・status・hint・padding を
    含めると高さ 〜360px の横画面では数 px はみ出しスクロールしうる（フロー組みなので致命的ではない）。 */
+/* 鐘は円ではなく梵鐘の形状（SVG）。ボタン要素は透明な入れ物に留める */
 .bell {
   position: relative;
   width: min(38vmin, 210px, 34vh);
-  height: min(38vmin, 210px, 34vh);
-  border-radius: 50%;
-  border: 2px solid var(--gold-soft);
-  background: radial-gradient(circle at 35% 28%, #2a3352 0%, #131a30 55%, #0a0e1a 100%);
-  color: var(--gold);
-  cursor: pointer;
+  background: none;
+  border: none;
   padding: 0;
-  transition: border-color 200ms ease, box-shadow 200ms ease;
+  cursor: pointer;
 }
 
-.bell:hover,
+.bell-svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.bell:hover .bell-svg {
+  filter: brightness(1.12);
+}
+
+/* フォーカス表示は鐘の形状に沿って光らせる（矩形の枠は鐘の形に合わないため） */
 .bell:focus-visible {
-  border-color: var(--gold);
-  box-shadow: 0 0 24px var(--gold-soft);
   outline: none;
 }
 
-.bell-face {
-  font-size: clamp(3rem, 13vmin, 5.5rem);
-  letter-spacing: 0;
-  user-select: none;
+.bell:focus-visible .bell-svg {
+  filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 70%, transparent));
 }
 
 /* ripple（連打時は main.js がクラス除去→reflow→再付与でリスタート） */
@@ -232,17 +235,90 @@ h1 {
   }
 }
 
-/* マイルストーン脈動（27/54/81回）: 鐘が金色に光って消える */
-.bell.milestone {
+/* マイルストーン脈動: 鐘全体が金色に光る（SVG の drop-shadow） */
+.bell.milestone .bell-svg {
   animation: bell-glow 700ms ease-out;
 }
 
 @keyframes bell-glow {
   0% {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 55%, transparent);
+    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--gold) 0%, transparent));
+  }
+  30% {
+    filter: drop-shadow(0 0 22px color-mix(in srgb, var(--gold) 65%, transparent));
   }
   100% {
-    box-shadow: 0 0 44px 14px color-mix(in srgb, var(--gold) 0%, transparent);
+    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--gold) 0%, transparent));
+  }
+}
+
+/* 打撃時の揺れと打帯の光 */
+.bell.ring {
+  animation: bell-sway 600ms ease-out;
+}
+
+@keyframes bell-sway {
+  0% {
+    transform: rotate(0deg);
+  }
+  25% {
+    transform: rotate(-2.5deg);
+  }
+  55% {
+    transform: rotate(2deg);
+  }
+  100% {
+    transform: rotate(0deg);
+  }
+}
+
+.bell.ring .bell-band {
+  animation: band-glow 600ms ease-out;
+}
+
+@keyframes band-glow {
+  0% {
+    fill: #ffe9a8;
+  }
+  100% {
+    fill: #8a6a2f;
+  }
+}
+
+/* 手放した煩悩の語（一瞬浮かぶ） */
+.klesha-float {
+  position: absolute;
+  left: 50%;
+  top: -0.5rem;
+  transform: translateX(-50%);
+  margin: 0;
+  font-size: clamp(0.9rem, 3vmin, 1.2rem);
+  letter-spacing: 0.1em;
+  color: var(--gold);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.klesha-float.show {
+  animation: klesha-fade 1.6s ease-out;
+}
+
+@keyframes klesha-fade {
+  0% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(6px);
+  }
+  20% {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+  70% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateX(-50%) translateY(-10px);
   }
 }
 
@@ -432,15 +508,12 @@ h1 {
 
 /* prefers-reduced-motion: アニメーション・トランジションを無効化（SPEC §4.3） */
 @media (prefers-reduced-motion: reduce) {
-  .bell.ring::after {
-    animation: none;
-  }
-
-  .done-wish.release {
-    animation: none;
-  }
-
-  .bell.milestone {
+  .bell.ring::after,
+  .bell.ring,
+  .bell.ring .bell-band,
+  .bell.milestone .bell-svg,
+  .done-wish.release,
+  .klesha-float.show {
     animation: none;
   }
 
