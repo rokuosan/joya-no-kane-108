@@ -53,6 +53,7 @@ const doneWishEl = $('done-wish');
 const shareBtn = $('share');
 const kleshaFloatEl = $('klesha-float');
 const doneKleshaEl = $('done-klesha');
+const doneTitleEl = $('done-title');
 const shareStatusEl = $('share-status');
 const shareFallbackEl = $('share-fallback');
 const introHistoryEl = $('intro-history');
@@ -199,8 +200,10 @@ function doStrike() {
     kleshaFloatEl.classList.add('show');
   }
   if (justFinished) {
-    // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
-    restartBtn.focus();
+    // done 遷移時は focus を「ボタンではない見出し」へ移す。#restart に移すと
+    // スペース連打の次のキー入力が restart ボタンを発火させ、結果を見ないうちに
+    // メニューへ戻ってしまうため。
+    doneTitleEl.focus();
   }
 }
 
