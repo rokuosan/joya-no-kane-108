@@ -67,8 +67,8 @@ const DISPLAY_HISTORY_LIMIT = 5;
 // Promise が解決しないケースに備え、タイムアウトしたらフォールバックへ合流する。
 const CLIPBOARD_TIMEOUT_MS = 1000;
 
-// マイルストーン（鐘が脈動する打数）: 25% / 50% / 75%。単調さを緩和する演出の目印
-const MILESTONE_STRIKES = new Set([27, 54, 81]);
+// マイルストーン（鐘が脈動する打数）: TOTAL の 25% / 50% / 75%。単調さを緩和する演出の目印
+const MILESTONE_STRIKES = new Set([TOTAL / 4, TOTAL / 2, (TOTAL * 3) / 4]);
 
 // 花びら
 const petals = createPetalField($('petals'), { reducedMotion });

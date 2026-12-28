@@ -239,10 +239,10 @@ h1 {
 
 @keyframes bell-glow {
   0% {
-    box-shadow: 0 0 0 0 rgba(212, 175, 55, 0.55);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--gold) 55%, transparent);
   }
   100% {
-    box-shadow: 0 0 44px 14px rgba(212, 175, 55, 0);
+    box-shadow: 0 0 44px 14px color-mix(in srgb, var(--gold) 0%, transparent);
   }
 }
 
