@@ -24,6 +24,7 @@ import {
   formatCountdown,
 } from './state.js';
 import { createPetalField } from './particles.js';
+import { kleshaAt } from './kleshas.js';
 import {
   playStrike,
   setMuted as setAudioMuted,
@@ -50,6 +51,7 @@ const wishInput = $('wish');
 const doneDurationEl = $('done-duration');
 const doneWishEl = $('done-wish');
 const shareBtn = $('share');
+const kleshaFloatEl = $('klesha-float');
 const shareStatusEl = $('share-status');
 const shareFallbackEl = $('share-fallback');
 const introHistoryEl = $('intro-history');
@@ -127,9 +129,11 @@ function render() {
   }
   if (run.phase === 'ringing') {
     const left = remaining(run);
+    const word = run.strikes > 0 ? kleshaAt(run.strikes) : null;
     statusEl.textContent = `残り ${left} 回`;
     bell.setAttribute('aria-label', `鐘を鳴らす（残り ${left} 回）`);
-    srStatusEl.textContent = `残り ${left} 回`;
+    // 一打ごとに「どの煩悩を手放したか」を意味として読み上げる
+    srStatusEl.textContent = word ? `「${word}」を手放した。残り ${left} 回` : `残り ${left} 回`;
   } else if (run.phase === 'done') {
     srStatusEl.textContent = '完走しました';
     renderDoneCard();
@@ -182,6 +186,13 @@ function doStrike() {
     bell.classList.remove('milestone');
     void bell.offsetWidth;
     bell.classList.add('milestone');
+  }
+  // 手放した煩悩の語を一瞬浮かべる（reduced-motion 時はスキップ。意味は sr-status に残る）
+  if (!reducedMotion) {
+    kleshaFloatEl.textContent = `「${kleshaAt(run.strikes)}」を手放した`;
+    kleshaFloatEl.classList.remove('show');
+    void kleshaFloatEl.offsetWidth;
+    kleshaFloatEl.classList.add('show');
   }
   if (justFinished) {
     // done フェーズの主要操作へ focus を移す（非表示の #bell に残らないように）
