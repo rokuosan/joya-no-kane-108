@@ -50,16 +50,24 @@ function ensureContext() {
     masterGain = ctx.createGain();
     masterGain.gain.value = muted ? 0 : MASTER_GAIN;
     compressor = ctx.createDynamicsCompressor();
-    // 残響: masterGain の一部を合成インパルスの ConvolverNode へ回し、wet で compressor へ
-    convolver = ctx.createConvolver();
-    convolver.buffer = getImpulse(ctx);
-    wetGain = ctx.createGain();
-    wetGain.gain.value = WET_GAIN;
+    // dry: masterGain → compressor → destination（残響の失敗が音の生死を決めない）
     masterGain.connect(compressor);
-    masterGain.connect(convolver);
-    convolver.connect(wetGain);
-    wetGain.connect(compressor);
     compressor.connect(ctx.destination);
+    // 残響: masterGain の一部を合成インパルスの ConvolverNode へ回し、wet で compressor へ。
+    // 失敗時は dry のみで続行（残響は装飾であり、全音消失にしない）
+    try {
+      convolver = ctx.createConvolver();
+      convolver.buffer = getImpulse(ctx);
+      wetGain = ctx.createGain();
+      wetGain.gain.value = WET_GAIN;
+      masterGain.connect(convolver);
+      convolver.connect(wetGain);
+      wetGain.connect(compressor);
+    } catch (err) {
+      console.warn('残響の生成に失敗しました（残響なしで続行します）', err);
+      convolver = null;
+      wetGain = null;
+    }
   } catch (err) {
     console.warn('AudioContext の生成に失敗しました（音なしで続行します）', err);
     // 生成済みの context があれば閉じるを試みる（稀な edge case）
@@ -99,7 +107,7 @@ function getNoiseBuffer(c) {
   return noiseBuffer;
 }
 
-/** 残響用の合成インパルス（指数減衰する白色ノイズ）。キャッシュする。 */
+/** 残響用の合成インパルス（べき乗減衰する白色ノイズ）。キャッシュする。 */
 function getImpulse(c) {
   if (impulseBuffer == null) {
     const length = Math.floor(c.sampleRate * REVERB_DECAY);
@@ -243,6 +251,16 @@ export function setMuted(value) {
       masterGain.gain.setValueAtTime(muted ? 0 : MASTER_GAIN, now);
     } catch {
       // ignore
+    }
+    // mute 時は残響テールも即座に黙らせる（wet を 50ms ramp で切断。クリック防止）
+    if (wetGain != null) {
+      try {
+        wetGain.gain.cancelScheduledValues(now);
+        wetGain.gain.setValueAtTime(wetGain.gain.value, now);
+        wetGain.gain.linearRampToValueAtTime(muted ? 0 : WET_GAIN, now + 0.05);
+      } catch {
+        // ignore
+      }
     }
   }
 }
