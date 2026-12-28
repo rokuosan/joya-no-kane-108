@@ -47,8 +47,8 @@
   ・「鐘を鳴らし始める」ボタン
   ▼
 [ringing フェーズ]
-  ・鐘（大きな円形ボタン）を クリック / タップ / スペースキー で鳴らす
-  ・鳴らすたび: 鐘の音（合成）+ ripple + 花びら + 「残り n 回」表示と aria-live 通知
+  ・鐘（梵鐘SVG: 吊り輪・鐘体・打帯・縁）を クリック / タップ / スペースキー で鳴らす
+  ・鳴らすたび: 鐘の音（合成）+ 揺れ + 打帯の光 + 花びら + 「『煩悩』を手放した」の浮遊表示と aria-live 通知
   ・108個の灯が1つずつ消えていく可視化
   ・残り回数カウンターが 108 → 0 へ減る
   ▼
@@ -160,7 +160,7 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 - スペースキー: document レベルの `keydown` で処理する。フォーカスされている要素が操作可能要素（input / textarea / button / select / a / contenteditable）の場合はその要素のネイティブ挙動に任せ、strike しない。それ以外（例: body）では strike を発火し `preventDefault()` する（ページスクロール防止）。`#bell` 自身にフォーカスがある場合はネイティブの `click` が発火するため、document 側はスキップされる（操作可能要素ルールに包含）。
 - ringing フェーズ突入時は `#bell.focus()` して、すぐにスペースキーで鳴らせるようにする。
 - 連打対策: 音のボイス上限（4.2）とあわせて、100ms 未満の間隔の連打は視覚エフェクトのみ抑止してよいが、`strike()` のカウントは毎回確実に行う。
-- aria-live: 読み上げには恒常的な視覚的非表示ライブ領域（`#sr-status`、`role="status" aria-live="polite"`）を使う。鐘を鳴らすたびに「残り n 回」、done 遷移時は「完走しました」に更新する。可視の `#status`（ringing セクション内）は表示用であり aria-live は持たせない（done 時に display:none になるため読み上げられないため）。
+- aria-live: 読み上げには恒常的な視覚的非表示ライブ領域（`#sr-status`、`role="status" aria-live="polite"`）を使う。一打ごとに「『煩悩』を手放した。残り n 回」、done 遷移時は「『最後の煩悩』を手放した。完走しました」に更新する（ライブ打のみ。復元時は counter のみ）。可視の `#status`（ringing セクション内）は表示用であり aria-live は持たせない（done 時に display:none になるため読み上げられないため）。
 - 鐘のボタンには `aria-label="鐘を鳴らす（残り n 回）"` を付け、カウンター更新時に同期する。
 
 ### 4.2 音の合成設計（public/src/audio.js）
@@ -190,13 +190,13 @@ intro ──startRinging(wish)──▶ ringing ──strike()×108──▶ don
 ### 4.3 ビジュアル
 
 - **配色・書体**: 深夜の空（濃紺〜墨黒のグラデーション、星を静かに散らす程度でよい）、アクセントは金（#d4af37 系）と白。書体は明朝体: `"Yu Mincho", "Hiragino Mincho ProN", "Noto Serif JP", serif` のフォールバックチェーン（Webフォントは読み込まない）。
-- **ripple**: 鐘ボタンにCSSアニメーション（疑似要素の scale+fade、600ms）。連打時はアニメーションをリスタートさせる（クラス除去 → reflow → 再付与）。
+- **打撃フィードバック**: 鐘形状に合わせた揺れ（bell-sway、吊り輪軸）＋打帯の光（band-glow）。円形 ripple は鐘形状と不整合のため廃止し、揺れ＋打帯＋花びら＋音に一本化する。
 - **花びら canvas（public/src/particles.js）**:
   - 鐘の後ろに全面配置の `<canvas>`（`pointer-events: none`、`devicePixelRatio` 対応、`resize` で再サイズ）。
   - 1打につき鐘の中心から8〜15枚の花びらを生成。金色・白・薄紅のパレット、下方向へゆらぎながら落下、寿命3〜5秒でフェードアウト。
   - 粒子は配列で管理し、寿命切れを除去。`requestAnimationFrame` ループは粒子0のとき停止する。
-- **prefers-reduced-motion**: `matchMedia('(prefers-reduced-motion: reduce)')` が true のとき、花びら・ripple アニメーション・願いの浮き上がり演出を無効化（静的な表示切替のみ）。音は維持。
-- **煩悩の可視化**: カウンターは「残り n / 108」の数字に加え、108個の灯をグリッドで描画し、鳴らすたびに1つ消灯する演出を行う（DOM 108要素は許容範囲）。
+- **prefers-reduced-motion**: `matchMedia('(prefers-reduced-motion: reduce)')` が true のとき、花びら・揺れ・打帯の光・脈動・煩悩の浮遊・願いの浮き上がり演出を無効化（静的な表示切替のみ）。音は維持。sr-status の煩悩の意味は維持する。
+- **煩悩の可視化**: 108の煩悩に名前（`src/kleshas.js`）を与え、灯り（煩悩の札）を1つずつ消す。消えるとき「『煩悩』を手放した」が鐘の上に浮かぶ（`#klesha-float`）。done カードに「最後に手放したもの」を表示する。
 
 ### 4.4 願いの解放演出
 

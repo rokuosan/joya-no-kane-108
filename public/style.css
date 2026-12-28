@@ -208,32 +208,8 @@ h1 {
   filter: drop-shadow(0 0 14px color-mix(in srgb, var(--gold) 70%, transparent));
 }
 
-/* ripple（連打時は main.js がクラス除去→reflow→再付与でリスタート） */
-.bell::after {
-  content: "";
-  position: absolute;
-  inset: -6px;
-  border-radius: 50%;
-  border: 2px solid var(--gold);
-  opacity: 0;
-  transform: scale(1);
-  pointer-events: none;
-}
-
-.bell.ring::after {
-  animation: ripple 600ms ease-out;
-}
-
-@keyframes ripple {
-  from {
-    opacity: 0.85;
-    transform: scale(1);
-  }
-  to {
-    opacity: 0;
-    transform: scale(1.35);
-  }
-}
+/* ripple（円形リング）は鐘形状と不整合のため廃止。打撃のフィードバックは
+   揺れ（bell-sway）＋打帯の光（band-glow）＋花びら＋音に一本化する。 */
 
 /* マイルストーン脈動: 鐘全体が金色に光る（SVG の drop-shadow） */
 .bell.milestone .bell-svg {
@@ -254,6 +230,7 @@ h1 {
 
 /* 打撃時の揺れと打帯の光 */
 .bell.ring {
+  transform-origin: 50% 18%; /* 吊り輪から吊るされた鐘として揺れる */
   animation: bell-sway 600ms ease-out;
 }
 
@@ -508,7 +485,6 @@ h1 {
 
 /* prefers-reduced-motion: アニメーション・トランジションを無効化（SPEC §4.3） */
 @media (prefers-reduced-motion: reduce) {
-  .bell.ring::after,
   .bell.ring,
   .bell.ring .bell-band,
   .bell.milestone .bell-svg,

@@ -15,7 +15,7 @@
 </head>
 <body>
   <!-- 恒常的なスクリーンリーダー用ライブ領域（SPEC §4.1）。
-       鐘の鳴らすたび「残り n 回」、done 遷移時「完走しました」を読み上げる。
+       一打ごとに「『煩悩』を手放した。残り n 回」、done 遷移時「『最後の煩悩』を手放した。完走しました」を読み上げる。
        可視の #status は ringing セクション内にあり done 時に display:none になるため、
        aria-live の担い手はここに置く。 -->
   <p id="sr-status" class="visually-hidden" role="status" aria-live="polite"></p>
@@ -78,6 +78,7 @@
       <div class="done-card">
         <p class="done-stat">かかった時間: <span id="done-duration"></span></p>
         <p class="done-stat">鳴った回数: 108回</p>
+        <p id="done-klesha" class="done-stat" hidden></p>
         <p id="done-wish" class="done-wish" hidden></p>
       </div>
       <button id="share" class="btn-primary" type="button">シェア用テキストをコピー</button>
