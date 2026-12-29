@@ -54,6 +54,10 @@ const shareBtn = $('share');
 const kleshaFloatEl = $('klesha-float');
 const doneKleshaEl = $('done-klesha');
 const doneTitleEl = $('done-title');
+const resonanceEl = $('resonance');
+const ledgerBtn = $('ledger-toggle');
+const ledgerPanel = $('ledger');
+const ledgerList = $('ledger-list');
 const shareStatusEl = $('share-status');
 const shareFallbackEl = $('share-fallback');
 const introHistoryEl = $('intro-history');
@@ -73,6 +77,20 @@ const CLIPBOARD_TIMEOUT_MS = 1000;
 
 // マイルストーン（鐘が脈動する打数）: TOTAL の 25% / 50% / 75%。単調さを緩和する演出の目印
 const MILESTONE_STRIKES = new Set([TOTAL / 4, TOTAL / 2, (TOTAL * 3) / 4]);
+
+// 共鳴（flow）: 一定間隔で鳴らすと溜まり、乱れると減る。ボーナスのみで罰はなし
+const RES_MAX = 5;
+const RESONANCE_MIN_MS = 900;
+const RESONANCE_MAX_MS = 3000;
+// 特別打（surprise）: SPECIAL_EVERY の倍数の打は深い鐘＋祝福の語
+const SPECIAL_EVERY = 13;
+const BLESSINGS = [
+  '静けさが満ちる',
+  '光が差し込む',
+  '呼吸が深まる',
+  '心がほどける',
+  '朝近い',
+];
 
 // 花びら
 const petals = createPetalField($('petals'), { reducedMotion });
@@ -114,6 +132,10 @@ let run = loadRun();
 // 解放演出フラグ: ライブの done 遷移時のみ true になる（renderDoneCard が消費）。
 // リロード復元時は false なので演出なしの即時表示になる（SPEC §4.4）。
 let pendingReleaseAnimation = false;
+// 共鳴と特別打の状態
+let resonance = 0;
+let lastStrikeAt = 0;
+let ledgerOpen = false;
 
 // --- 描画 ---
 
@@ -168,7 +190,20 @@ function doStrike() {
   // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
   if (run === before) return;
   const justFinished = run.phase === 'done' && before.phase === 'ringing';
-  playStrike(); // 鐘の音（ミュート中・AudioContext 不可時は無音）
+  // 共鳴: 一定間隔で鳴らすと溜まり、乱れると減る（連打を「演奏」に変える）
+  const nowMs = Date.now();
+  const interval = nowMs - lastStrikeAt;
+  lastStrikeAt = nowMs;
+  if (run.strikes === 1) {
+    resonance = 1;
+  } else if (interval >= RESONANCE_MIN_MS && interval <= RESONANCE_MAX_MS) {
+    resonance = Math.min(resonance + 1, RES_MAX);
+  } else {
+    resonance = Math.max(resonance - 2, 0);
+  }
+  const special = run.strikes % SPECIAL_EVERY === 0;
+  playStrike(resonance / RES_MAX, special);
+  resonanceEl.style.width = `${(resonance / RES_MAX) * 100}%`; // 鐘の音（ミュート中・AudioContext 不可時は無音）
   saveRun();
   // ライブ遷移時のみ履歴に追加（SPEC §3.6 の二重追加ガード）。
   // render の前に行うことで、完走カードの履歴に今件の完走が含まれるようにする
@@ -197,13 +232,18 @@ function doStrike() {
     void bell.offsetWidth;
     bell.classList.add('milestone');
   }
-  // 手放した煩悩の語を一瞬浮かべる（reduced-motion 時はスキップ。意味は sr-status に残る）
+  // 手放した煩悩の語（特別打は祝福の語）を一瞬浮かべる（reduced-motion 時はスキップ。意味は sr-status に残る）
   if (!reducedMotion) {
-    kleshaFloatEl.textContent = `「${kleshaAt(run.strikes)}」を手放した`;
+    const blessing =
+      BLESSINGS[(run.strikes / SPECIAL_EVERY) % BLESSINGS.length];
+    kleshaFloatEl.textContent = special
+      ? blessing
+      : `「${kleshaAt(run.strikes)}」を手放した`;
     kleshaFloatEl.classList.remove('show');
     void kleshaFloatEl.offsetWidth;
     kleshaFloatEl.classList.add('show');
   }
+  if (ledgerOpen) renderLedger();
   if (justFinished) {
     // done 遷移時は focus を「ボタンではない見出し」へ移す。#restart に移すと
     // スペース連打の次のキー入力が restart ボタンを発火させ、結果を見ないうちに
@@ -226,6 +266,9 @@ function restart() {
   wishInput.value = ''; // fresh な intro では前回の願いをクリアする
   kleshaFloatEl.textContent = '';
   kleshaFloatEl.classList.remove('show');
+  resonance = 0;
+  lastStrikeAt = 0;
+  resonanceEl.style.width = '0%';
   render();
   // 非表示になる #restart から intro の主要操作へ focus を移す
   startBtn.focus();
@@ -339,6 +382,24 @@ startBtn.addEventListener('click', beginRinging);
 restartBtn.addEventListener('click', restart);
 bell.addEventListener('click', doStrike);
 shareBtn.addEventListener('click', copyShareText);
+
+// --- 帳面（手放した煩悩の名称を振り返る・収集） ---
+
+function renderLedger() {
+  ledgerList.textContent = '';
+  for (let n = 1; n <= run.strikes; n++) {
+    const li = document.createElement('li');
+    li.textContent = `${n}. ${kleshaAt(n)}`;
+    ledgerList.appendChild(li);
+  }
+}
+
+ledgerBtn.addEventListener('click', () => {
+  ledgerOpen = !ledgerOpen;
+  ledgerPanel.hidden = !ledgerOpen;
+  ledgerBtn.textContent = ledgerOpen ? '帳面を閉じる' : '帳面を開く';
+  if (ledgerOpen) renderLedger();
+});
 
 // --- ミュート（SPEC §4.2: 永続化は main.js の責務、audio.js は gain のみ操作） ---
 // ミュート状態の単一情報源は audio.js の isMuted()。main.js は永続化とボタン表示のみ担う。
