@@ -128,11 +128,23 @@ function pruneVoices(c) {
   voices = voices.filter((voice) => voice.endTime > now);
 }
 
-function createVoice(c, detune, vol) {
+function createVoice(c, detune, vol, { resonance = 0, special = false } = {}) {
   const now = c.currentTime;
   const oscillators = [];
   const gains = [];
   let endTime = now;
+
+  // 特別打はより低く長く響かせる。共鳴が高いほど部分振動を追加して豊かにする
+  const f0 = F0 * (special ? 0.88 : 1);
+  const decayScale = special ? 1.5 : 1;
+  const partials =
+    resonance >= 0.5
+      ? PARTIALS.concat([
+          [3.5, 0.2, 1.2],
+          [4.0, 0.15, 1.0],
+        ])
+      : PARTIALS;
+  const amp = vol * (1 + resonance * 0.15);
 
   const addOsc = (freq, amplitude, decay) => {
     const osc = c.createOscillator();
@@ -151,14 +163,14 @@ function createVoice(c, detune, vol) {
     endTime = Math.max(endTime, now + ATTACK + decay);
   };
 
-  for (const [ratio, amplitude, decay] of PARTIALS) {
-    const freq = F0 * ratio * detune;
+  for (const [ratio, amplitude, decay] of partials) {
+    const freq = f0 * ratio * detune;
     if (ratio === 0.5) {
       // hum: ±0.3% デチューンの2オシレータでうねりを出す
-      addOsc(freq * (1 + HUM_DETUNE), amplitude * vol, decay);
-      addOsc(freq * (1 - HUM_DETUNE), amplitude * vol, decay);
+      addOsc(freq * (1 + HUM_DETUNE), amplitude * amp, decay * decayScale);
+      addOsc(freq * (1 - HUM_DETUNE), amplitude * amp, decay * decayScale);
     } else {
-      addOsc(freq, amplitude * vol, decay);
+      addOsc(freq, amplitude * amp, decay * decayScale);
     }
   }
 
@@ -220,8 +232,8 @@ export function unlock() {
   resumeContext();
 }
 
-/** 鐘を1回鳴らす。ミュート中・AudioContext 不可時は無音（例外にしない）。 */
-export function playStrike() {
+/** 鐘を1回鳴らす。resonance（0..1、共鳴）と special（特別打）で音色が変わる。ミュート中・AudioContext 不可時は無音。 */
+export function playStrike(resonance = 0, special = false) {
   if (muted) return;
   const c = resumeContext();
   if (c == null) return;
@@ -234,7 +246,7 @@ export function playStrike() {
     // 打ごとにデチューンと音量を変える（毎回同じ音にしない）
     const detune = 1 + (Math.random() * 2 - 1) * STRIKE_DETUNE;
     const vol = STRIKE_VOL_MIN + Math.random() * (STRIKE_VOL_MAX - STRIKE_VOL_MIN);
-    const voice = createVoice(c, detune, vol);
+    const voice = createVoice(c, detune, vol, { resonance, special });
     voices.push(voice);
   } catch (err) {
     console.warn('鐘の音の再生に失敗しました（無音で続行します）', err);
