@@ -342,6 +342,74 @@ h1 {
   outline: none;
 }
 
+/* 共鳴メーター（一定間隔で鳴らすと溜まる。flow の可視化） */
+.resonance {
+  width: min(60vw, 240px);
+  height: 6px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.08);
+  overflow: hidden;
+}
+
+.resonance-fill {
+  height: 100%;
+  width: 0%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--gold-soft), var(--gold));
+  transition: width 300ms ease;
+}
+
+/* 帳面（手放した煩悩の名称を振り返る・収集） */
+.ledger-toggle {
+  font-family: inherit;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  color: var(--dim);
+  background: transparent;
+  border: 1px solid var(--gold-soft);
+  border-radius: 999px;
+  padding: 0.4em 1.2em;
+  cursor: pointer;
+  transition: color 200ms ease, border-color 200ms ease;
+}
+
+.ledger-toggle:hover,
+.ledger-toggle:focus-visible {
+  color: var(--white);
+  border-color: var(--gold);
+  outline: none;
+}
+
+.ledger {
+  width: 100%;
+  max-width: 400px;
+  max-height: 30vh;
+  overflow-y: auto;
+  text-align: left;
+  border: 1px solid var(--gold-soft);
+  border-radius: 12px;
+  padding: 1rem;
+  background: rgba(255, 255, 255, 0.03);
+}
+
+.ledger-title {
+  margin: 0 0 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 400;
+  letter-spacing: 0.1em;
+  color: var(--gold);
+}
+
+.ledger-list {
+  margin: 0;
+  padding: 0 0 0 1.2em;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+  gap: 0.2rem 0.6rem;
+  font-size: 0.8rem;
+  color: var(--dim);
+}
+
 /* 共通ボタン */
 .btn-primary {
   font-family: inherit;
@@ -514,6 +582,10 @@ h1 {
   }
 
   #dawn {
+    transition: none;
+  }
+
+  .resonance-fill {
     transition: none;
   }
 
