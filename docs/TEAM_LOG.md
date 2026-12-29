@@ -162,3 +162,6 @@ https://joya-no-kane-108.km3.workers.dev
   - reviewer 指摘: 残響失敗が全音消失になる→dryのみへ隔離、mute後テール→wetをramp切断、星と夜明けの遷移リズム不統一→星にもtransition
 - **バグ修正（ユーザー報告）**: スペース連打で done 後に #restart（focus中）が発火し結果を見ずにメニューへ戻る → done 時の focus を見出し（tabindex=-1）へ。PR#11
 - ** reviewer の無出力障害が再発**（Sprint 2 レビュー1回目）。リトライで成功。intermittent であること再確認
+- **Sprint 3（面白さ）**: 「やってても面白さが全くない」への回答。共鳴メーター（flow: 一定間隔で溜まり鐘が豊かに）・特別打（surprise: 13の倍数で深い鐘＋祝福）・帳面（collection: 手放した煩悩の名称）。PR#13
+  - reviewer 指摘: restart で帳面 unreset（前runの一覧がstale）、コメントの取り違え、低画面の圧迫 → 修正反映
+  - reviewer の出力が一度途中切断（無出力ではないが不安定）→ リトライで完走
