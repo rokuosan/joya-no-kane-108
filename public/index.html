@@ -52,6 +52,7 @@
     <!-- ringing フェーズ -->
     <section id="phase-ringing" class="phase" aria-label="鐘を鳴らす">
       <p id="status" class="status">残り 108 回</p>
+      <div class="resonance" aria-hidden="true"><div id="resonance" class="resonance-fill"></div></div>
       <div id="lanterns" class="lanterns" aria-hidden="true"></div>
       <div class="bell-wrap">
         <button id="bell" class="bell" type="button" aria-label="鐘を鳴らす（残り 108 回）">
@@ -72,7 +73,12 @@
         </button>
         <p id="klesha-float" class="klesha-float" aria-hidden="true"></p>
       </div>
-      <p class="hint">クリック / タップ / スペースキーで鳴らせます</p>
+      <p class="hint">クリック / タップ / スペースキーで鳴らせます。一定間隔で鳴らすと共鳴が溜まります</p>
+      <button id="ledger-toggle" class="ledger-toggle" type="button" aria-expanded="false" aria-controls="ledger">帳面を開く</button>
+      <div id="ledger" class="ledger" aria-labelledby="ledger-title" hidden>
+        <p id="ledger-title" class="ledger-title">手放した煩悩</p>
+        <ul id="ledger-list" class="ledger-list"></ul>
+      </div>
     </section>
 
     <!-- done フェーズ（完走カード、SPEC §4.5） -->
