@@ -186,12 +186,12 @@ function ringBell() {
 function doStrike() {
   if (run.phase !== 'ringing') return;
   const before = run;
-  run = strike(run, Date.now());
+  const nowMs = Date.now();
+  run = strike(run, nowMs);
   // strike() のガード発動時（例: 既に done）は保存・描画・ripple などの副作用をスキップ
   if (run === before) return;
   const justFinished = run.phase === 'done' && before.phase === 'ringing';
   // 共鳴: 一定間隔で鳴らすと溜まり、乱れると減る（連打を「演奏」に変える）
-  const nowMs = Date.now();
   const interval = nowMs - lastStrikeAt;
   lastStrikeAt = nowMs;
   if (run.strikes === 1) {
@@ -202,8 +202,9 @@ function doStrike() {
     resonance = Math.max(resonance - 2, 0);
   }
   const special = run.strikes % SPECIAL_EVERY === 0;
+  // 鐘の音（ミュート中・AudioContext 不可時は無音）
   playStrike(resonance / RES_MAX, special);
-  resonanceEl.style.width = `${(resonance / RES_MAX) * 100}%`; // 鐘の音（ミュート中・AudioContext 不可時は無音）
+  resonanceEl.style.width = `${(resonance / RES_MAX) * 100}%`;
   saveRun();
   // ライブ遷移時のみ履歴に追加（SPEC §3.6 の二重追加ガード）。
   // render の前に行うことで、完走カードの履歴に今件の完走が含まれるようにする
@@ -234,10 +235,8 @@ function doStrike() {
   }
   // 手放した煩悩の語（特別打は祝福の語）を一瞬浮かべる（reduced-motion 時はスキップ。意味は sr-status に残る）
   if (!reducedMotion) {
-    const blessing =
-      BLESSINGS[(run.strikes / SPECIAL_EVERY) % BLESSINGS.length];
     kleshaFloatEl.textContent = special
-      ? blessing
+      ? BLESSINGS[(run.strikes / SPECIAL_EVERY) % BLESSINGS.length]
       : `「${kleshaAt(run.strikes)}」を手放した`;
     kleshaFloatEl.classList.remove('show');
     void kleshaFloatEl.offsetWidth;
@@ -269,6 +268,12 @@ function restart() {
   resonance = 0;
   lastStrikeAt = 0;
   resonanceEl.style.width = '0%';
+  // 帳面状態もリセット（前 run の一覧が stale 表示になるのを防ぐ）
+  ledgerOpen = false;
+  ledgerPanel.hidden = true;
+  ledgerBtn.textContent = '帳面を開く';
+  ledgerBtn.setAttribute('aria-expanded', 'false');
+  ledgerList.textContent = '';
   render();
   // 非表示になる #restart から intro の主要操作へ focus を移す
   startBtn.focus();
@@ -398,6 +403,7 @@ ledgerBtn.addEventListener('click', () => {
   ledgerOpen = !ledgerOpen;
   ledgerPanel.hidden = !ledgerOpen;
   ledgerBtn.textContent = ledgerOpen ? '帳面を閉じる' : '帳面を開く';
+  ledgerBtn.setAttribute('aria-expanded', String(ledgerOpen));
   if (ledgerOpen) renderLedger();
 });
 

@@ -73,10 +73,10 @@
         </button>
         <p id="klesha-float" class="klesha-float" aria-hidden="true"></p>
       </div>
-      <p class="hint">クリック / タップ / スペースキーで鳴らせます。一定の間隔で鳴らすと共鳴が溜まり、鐘が豊かになります</p>
-      <button id="ledger-toggle" class="ledger-toggle" type="button">帳面を開く</button>
-      <div id="ledger" class="ledger" hidden>
-        <h3 class="ledger-title">手放した煩悩</h3>
+      <p class="hint">クリック / タップ / スペースキーで鳴らせます。一定間隔で鳴らすと共鳴が溜まります</p>
+      <button id="ledger-toggle" class="ledger-toggle" type="button" aria-expanded="false" aria-controls="ledger">帳面を開く</button>
+      <div id="ledger" class="ledger" aria-labelledby="ledger-title" hidden>
+        <p id="ledger-title" class="ledger-title">手放した煩悩</p>
         <ul id="ledger-list" class="ledger-list"></ul>
       </div>
     </section>
